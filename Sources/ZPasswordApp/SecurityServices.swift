@@ -42,7 +42,7 @@ final class ClipboardGuard {
             trackedChangeCount = pasteboard.changeCount
             secondsRemaining = clearAfterSeconds
             isSecretToast = true
-            activeMessage = "已复制\(label)"
+            activeMessage = L("已复制\(label)", "Copied \(label)")
 
             timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
                 Task { @MainActor [weak self] in
@@ -53,7 +53,7 @@ final class ClipboardGuard {
             trackedChangeCount = nil
             secondsRemaining = 0
             isSecretToast = false
-            activeMessage = "已复制\(label)"
+            activeMessage = L("已复制\(label)", "Copied \(label)")
 
             dismissTask = Task { [weak self] in
                 try? await Task.sleep(nanoseconds: 2_500_000_000)
@@ -90,7 +90,7 @@ final class ClipboardGuard {
         trackedChangeCount = nil
         secondsRemaining = 0
         isSecretToast = false
-        activeMessage = "剪贴板已安全清空"
+        activeMessage = L("剪贴板已安全清空", "Clipboard securely cleared")
 
         dismissTask?.cancel()
         dismissTask = Task { [weak self] in
@@ -123,17 +123,18 @@ enum BiometricKeychainService {
         return context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error)
     }
 
+    @MainActor
     static var biometryDisplayName: String {
         let context = LAContext()
         var error: NSError?
         guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) else {
-            return "触控 ID"
+            return L("触控 ID", "Touch ID")
         }
         switch context.biometryType {
-        case .touchID: return "触控 ID (Touch ID)"
-        case .faceID: return "面容 ID (Face ID)"
+        case .touchID: return L("触控 ID (Touch ID)", "Touch ID")
+        case .faceID: return L("面容 ID (Face ID)", "Face ID")
         case .opticID: return "Optic ID"
-        default: return "生物识别"
+        default: return L("生物识别", "Biometrics")
         }
     }
 

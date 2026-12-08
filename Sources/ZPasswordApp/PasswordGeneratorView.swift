@@ -16,29 +16,27 @@ struct PasswordGeneratorView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                // Header
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("强密码生成器")
+                        Text(L("强密码生成器", "Password Generator"))
                             .font(.system(size: 24, weight: .bold))
-                        Text("基于 macOS CSPRNG (SecRandomCopyBytes) 生成高熵复杂密码或易记短语")
+                        Text(L("基于 macOS CSPRNG (SecRandomCopyBytes) 生成高熵复杂密码或易记短语", "Powered by macOS CSPRNG (SecRandomCopyBytes) for high-entropy passwords & passphrases"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Picker("模式", selection: $mode) {
+                    Picker(L("模式", "Mode"), selection: $mode) {
                         ForEach(PasswordGeneratorMode.allCases) { m in
-                            Text(m.displayName).tag(m)
+                            Text(m.localizedName).tag(m)
                         }
                     }
                     .pickerStyle(.segmented)
-                    .frame(width: 240)
+                    .frame(width: 260)
                     .onChange(of: mode) { _, _ in
                         generate(recordHistory: false)
                     }
                 }
 
-                // Generated Password Hero Card
                 DetailCard {
                     VStack(alignment: .leading, spacing: 16) {
                         HStack(alignment: .center, spacing: 12) {
@@ -59,7 +57,7 @@ struct PasswordGeneratorView: View {
                                     .frame(width: 36, height: 36)
                             }
                             .buttonStyle(.bordered)
-                            .help("重新生成")
+                            .help(L("重新生成", "Regenerate"))
                         }
 
                         PasswordStrengthBar(report: strengthReport)
@@ -67,9 +65,9 @@ struct PasswordGeneratorView: View {
                         HStack(spacing: 10) {
                             Button {
                                 store.recordGeneratedPassword(currentPassword)
-                                store.copySecret(currentPassword, label: "生成的密码")
+                                store.copySecret(currentPassword, label: L("生成的密码", "Generated Password"))
                             } label: {
-                                Label("复制密码", systemImage: "doc.on.doc.fill")
+                                Label(L("复制密码", "Copy Password"), systemImage: "doc.on.doc.fill")
                                     .fontWeight(.medium)
                             }
                             .buttonStyle(.borderedProminent)
@@ -79,7 +77,7 @@ struct PasswordGeneratorView: View {
                                 store.recordGeneratedPassword(currentPassword)
                                 store.openNewItemWithGeneratedPassword(currentPassword)
                             } label: {
-                                Label("保存为新密码条目", systemImage: "plus.circle.fill")
+                                Label(L("保存为新密码条目", "Save as New Item"), systemImage: "plus.circle.fill")
                                     .fontWeight(.medium)
                             }
                             .buttonStyle(.bordered)
@@ -88,9 +86,9 @@ struct PasswordGeneratorView: View {
                             Spacer()
 
                             HStack(spacing: 10) {
-                                LegendDot(color: .primary, label: "字母")
-                                LegendDot(color: Color(hex: "#2563EB"), label: "数字")
-                                LegendDot(color: Color(hex: "#E11D48"), label: "符号")
+                                LegendDot(color: .primary, label: L("字母", "Letters"))
+                                LegendDot(color: Color(hex: "#2563EB"), label: L("数字", "Digits"))
+                                LegendDot(color: Color(hex: "#E11D48"), label: L("符号", "Symbols"))
                             }
                             .font(.caption2)
                             .foregroundStyle(.secondary)
@@ -98,16 +96,14 @@ struct PasswordGeneratorView: View {
                     }
                 }
 
-                // Configuration Controls
                 if mode == .random {
                     randomOptionsCard
                 } else {
                     passphraseOptionsCard
                 }
 
-                // Session Generation History
                 if !store.generatorSessionHistory.isEmpty {
-                    DetailCard(title: "本次会话生成历史（锁定后自动清除）", systemImage: "clock.arrow.circlepath") {
+                    DetailCard(title: L("本次会话生成历史（锁定后自动清除）", "Session History (cleared on lock)"), systemImage: "clock.arrow.circlepath") {
                         VStack(spacing: 8) {
                             ForEach(Array(store.generatorSessionHistory.enumerated()), id: \.offset) { idx, pwd in
                                 if idx > 0 { Divider() }
@@ -116,7 +112,7 @@ struct PasswordGeneratorView: View {
                                         .lineLimit(1)
                                     Spacer()
                                     Button {
-                                        store.copySecret(pwd, label: "历史生成密码")
+                                        store.copySecret(pwd, label: L("历史生成密码", "Password"))
                                     } label: {
                                         Image(systemName: "doc.on.doc")
                                     }
@@ -126,7 +122,7 @@ struct PasswordGeneratorView: View {
                                     Button {
                                         store.openNewItemWithGeneratedPassword(pwd)
                                     } label: {
-                                        Label("保存", systemImage: "plus")
+                                        Label(L("保存", "Save"), systemImage: "plus")
                                             .font(.caption)
                                     }
                                     .buttonStyle(.bordered)
@@ -148,14 +144,14 @@ struct PasswordGeneratorView: View {
     }
 
     private var randomOptionsCard: some View {
-        DetailCard(title: "随机强密码配置", systemImage: "slider.horizontal.3") {
+        DetailCard(title: L("随机强密码配置", "Random Password Options"), systemImage: "slider.horizontal.3") {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Text("密码长度")
+                        Text(L("密码长度", "Length"))
                             .font(.system(size: 13, weight: .medium))
                         Spacer()
-                        Text("\(randomOptions.length) 位")
+                        Text(L("\(randomOptions.length) 位", "\(randomOptions.length) chars"))
                             .font(.system(size: 14, weight: .bold, design: .monospaced))
                             .foregroundStyle(Color.zpAccent)
                     }
@@ -169,7 +165,7 @@ struct PasswordGeneratorView: View {
                     )
                     HStack {
                         ForEach([12, 16, 20, 24, 32], id: \.self) { preset in
-                            Button("\(preset)位") {
+                            Button(L("\(preset)位", "\(preset)")) {
                                 randomOptions.length = preset
                                 generate(recordHistory: false)
                             }
@@ -183,10 +179,10 @@ struct PasswordGeneratorView: View {
                 Divider()
 
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 12) {
-                    Toggle("包含大写字母 (A-Z)", isOn: $randomOptions.includeUppercase)
-                    Toggle("包含小写字母 (a-z)", isOn: $randomOptions.includeLowercase)
-                    Toggle("包含数字 (0-9)", isOn: $randomOptions.includeDigits)
-                    Toggle("包含特殊符号 (!@#$…)", isOn: $randomOptions.includeSymbols)
+                    Toggle(L("包含大写字母 (A-Z)", "Uppercase (A-Z)"), isOn: $randomOptions.includeUppercase)
+                    Toggle(L("包含小写字母 (a-z)", "Lowercase (a-z)"), isOn: $randomOptions.includeLowercase)
+                    Toggle(L("包含数字 (0-9)", "Digits (0-9)"), isOn: $randomOptions.includeDigits)
+                    Toggle(L("包含特殊符号 (!@#$…)", "Symbols (!@#$…)"), isOn: $randomOptions.includeSymbols)
                 }
                 .onChange(of: randomOptions) { _, _ in
                     generate(recordHistory: false)
@@ -194,9 +190,9 @@ struct PasswordGeneratorView: View {
 
                 Toggle(isOn: $randomOptions.excludeAmbiguous) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("排除易混淆字符 (0, O, 1, l, I, |)")
+                        Text(L("排除易混淆字符 (0, O, 1, l, I, |)", "Exclude ambiguous characters (0, O, 1, l, I, |)"))
                             .font(.system(size: 13))
-                        Text("人工抄写或手机端输入时不易看错")
+                        Text(L("人工抄写或手机端输入时不易看错", "Prevents misreading when typing manually"))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
@@ -206,14 +202,14 @@ struct PasswordGeneratorView: View {
     }
 
     private var passphraseOptionsCard: some View {
-        DetailCard(title: "易记短语密码配置 (Diceware)", systemImage: "textformat.abc") {
+        DetailCard(title: L("易记短语密码配置 (Diceware)", "Memorable Passphrase Options (Diceware)"), systemImage: "textformat.abc") {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Text("单词数量")
+                        Text(L("单词数量", "Word Count"))
                             .font(.system(size: 13, weight: .medium))
                         Spacer()
-                        Text("\(passphraseOptions.wordCount) 个单词")
+                        Text(L("\(passphraseOptions.wordCount) 个单词", "\(passphraseOptions.wordCount) words"))
                             .font(.system(size: 14, weight: .bold, design: .monospaced))
                             .foregroundStyle(Color.zpAccent)
                     }
@@ -228,21 +224,21 @@ struct PasswordGeneratorView: View {
                 }
 
                 HStack {
-                    Text("分隔符")
+                    Text(L("分隔符", "Separator"))
                         .font(.system(size: 13, weight: .medium))
                     Spacer()
-                    Picker("分隔符", selection: $passphraseOptions.separator) {
-                        Text("连字符 ( - )").tag("-")
-                        Text("句点 ( . )").tag(".")
-                        Text("下划线 ( _ )").tag("_")
-                        Text("空格").tag(" ")
+                    Picker(L("分隔符", "Separator"), selection: $passphraseOptions.separator) {
+                        Text(L("连字符 ( - )", "Hyphen ( - )")).tag("-")
+                        Text(L("句点 ( . )", "Period ( . )")).tag(".")
+                        Text(L("下划线 ( _ )", "Underscore ( _ )")).tag("_")
+                        Text(L("空格", "Space")).tag(" ")
                     }
                     .labelsHidden()
                     .frame(width: 160)
                 }
 
-                Toggle("每个单词首字母大写", isOn: $passphraseOptions.capitalizeWords)
-                Toggle("随机附加数字 (增强复杂度)", isOn: $passphraseOptions.includeNumber)
+                Toggle(L("每个单词首字母大写", "Capitalize each word"), isOn: $passphraseOptions.capitalizeWords)
+                Toggle(L("随机附加数字 (增强复杂度)", "Include a random number"), isOn: $passphraseOptions.includeNumber)
             }
             .onChange(of: passphraseOptions) { _, _ in
                 generate(recordHistory: false)

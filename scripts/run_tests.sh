@@ -16,3 +16,8 @@ fi
 
 cd "${ROOT_DIR}"
 swift test --disable-sandbox --scratch-path /tmp/zp-test-26 "${EXTRA_FLAGS[@]}"
+
+ZP_BIN="$(find /tmp/zp-test-26 -type f -name "zp" \( -path "*/Debug/*" -o -path "*/debug/*" \) | grep -v '\.dSYM' | head -n 1)"
+if [ -n "${ZP_BIN}" ] && [ -x "${ZP_BIN}" ]; then
+    bash "${ROOT_DIR}/scripts/test_cli.sh" "${ZP_BIN}"
+fi

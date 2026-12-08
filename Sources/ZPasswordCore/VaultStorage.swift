@@ -58,6 +58,13 @@ public final class VaultStorage: Sendable {
         self.backupsDirectory = dir.appendingPathComponent("Backups", isDirectory: true)
     }
 
+    public init(vaultFileURL: URL) {
+        let resolved = vaultFileURL.standardizedFileURL
+        self.baseDirectory = resolved.deletingLastPathComponent()
+        self.vaultFileURL = resolved
+        self.backupsDirectory = resolved.deletingLastPathComponent().appendingPathComponent("Backups", isDirectory: true)
+    }
+
     public var vaultExists: Bool {
         FileManager.default.fileExists(atPath: vaultFileURL.path)
     }

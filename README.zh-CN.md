@@ -36,6 +36,11 @@
 - **安全体检仪表盘**：实时计算 0–100 安全评分，自动扫描弱密码、重复使用的密码组、超期（>180 天）未更换密码及未配置 2FA 的网站登录项。
 - **导入导出**：支持 `.zpvault` 加密备份导出与一键恢复，以及兼容 1Password / Chrome / Bitwarden 的 RFC 4180 CSV 导入导出（导出明文 CSV 需二次验证主密码）。
 
+### 5. `zp` 命令行自动化工具（CLI）
+- **随应用内置**：原生编译并内置于 `z-password.app/Contents/MacOS/zp`，与桌面应用共享同一套 `ZPasswordCore` 加密引擎、原子落盘存储及触控 ID 钥匙串解锁。
+- **密文不落盘的环境变量注入（`zp run`）**：支持 `zp://条目名称/字段` 环境变量引用或 `--map ENV=条目:字段` 映射，直接把密钥注入子进程并自动过滤主密码环境变量；支持 `--tag` 标签白名单实现最小权限隔离。
+- **全量脚本化管理与 JSON 输出**：支持 `init`、`list`、`get --field`、`totp`、`add`、`update`、`delete`、`generate --save`、`audit`、`export`、`import`，全面支持 `--json`、`--biometric`、`--password-stdin` 和 `--vault` 独立自动化子库。
+
 ---
 
 ## 目录结构
@@ -64,6 +69,10 @@ z-password/
 │       ├── PasswordGeneratorView.swift  # 独立强密码生成器工作台
 │       ├── WatchtowerView.swift         # 安全体检仪表盘
 │       └── SettingsView.swift           # 安全设置、备份恢复与加密架构说明
+│   └── ZPasswordCLI/                    # 原生 `zp` 命令行工具（自动化与密钥注入）
+│       ├── ZPasswordCLI.swift           # init/list/get/totp/add/update/run/audit 等子命令
+│       ├── CLIParser.swift              # 参数、多值选项与 `--` 透传解析器
+│       └── CLIIO.swift                  # 终端无回显密码读取、安全剪贴板与触控 ID 桥接
 ├── Tests/
 │   └── ZPasswordCoreTests/
 │       └── ZPasswordCoreTests.swift     # 12 项核心安全与功能单元测试
@@ -72,8 +81,9 @@ z-password/
 │   ├── run_tests.sh                     # 一键运行核心单元测试脚本
 │   └── build_release.sh                 # 一键编译 Release、签名并打包 .app / .dmg 脚本
 └── dist/
-    ├── z-password.app                   # 已编译签名的 macOS 应用程序
-    └── z-password-1.0.1.dmg             # macOS 拖拽安装包
+    ├── z-password.app                   # 已编译签名的 macOS 应用程序（内置 `zp` CLI）
+    ├── zp                               # 独立 `zp` 命令行可执行文件
+    └── z-password-1.1.0.dmg             # macOS 拖拽安装包
 ```
 
 ---
@@ -83,7 +93,9 @@ z-password/
 ### 直接安装（推荐）
 > **系统要求**：macOS 14.0（Sonoma）及以上，Apple Silicon（M1 / M2 / M3 / M4，`arm64`）。
 
-1. 双击打开 `dist/z-password-1.0.1.dmg`，将 **z-password.app** 拖入右侧的 **Applications（应用程序）** 文件夹即可。
+1. 双击打开 `dist/z-password-1.1.0.dmg`，任选以下一种安装方式：
+   - **一键安装向导（推荐，自动同时安装 App + `zp` 命令）**：双击 **`Install z-password.pkg`**，安装完成后 `/Applications/z-password.app` 与 `/usr/local/bin/zp` 将全部就绪。
+   - **拖拽安装**：将 **z-password.app** 拖入 **Applications（应用程序）** 并打开一次，应用启动时会自动将 `zp` 软链接到可写的 `/opt/homebrew/bin` 或 `/usr/local/bin`（或在「设置」中点击「一键安装 zp 命令」）。
 2. **首次打开手动放行（仅需操作一次）**：
    由于预编译安装包采用本地 Ad-hoc 签名（未经 Apple 付费开发者证书签名与公证），从网络下载后 macOS 会附加隔离属性，首次双击可能会提示 **“无法验证开发者”** 或 **“应用已损坏，无法打开”**。任选以下一种方式放行即可永久正常使用：
 
@@ -108,6 +120,39 @@ z-password/
 
 # 一键编译 Release 并重新生成 dist/z-password.app 和 dist/z-password-1.0.1.dmg
 ./scripts/build_release.sh
+```
+
+### 使用 `zp` 命令行工具进行自动化
+将应用内置的 `zp` 软链接到 `PATH`：
+
+```bash
+sudo ln -sf /Applications/z-password.app/Contents/MacOS/zp /usr/local/bin/zp
+```
+
+常用自动化示例：
+
+```bash
+# 生成 24 位随机强密码并安全复制到剪贴板
+zp generate --length 24 --copy
+
+# 生成易记短语并直接保存到密码库
+zp generate --mode passphrase --words 5 --save "生产数据库" --tag automation
+
+# 在 Shell 脚本中安全读取单个字段（stdout 仅输出纯值）
+TOKEN=$(zp get "OpenAI API" --field password)
+
+# 获取实时 TOTP 两步验证码
+zp totp "GitHub" --copy
+
+# 密文不落盘地注入子进程环境变量（仅允许访问带 #automation 标签的条目）
+zp run --tag automation --map API_KEY="OpenAI API:password" -- ./deploy.sh
+API_KEY="zp://OpenAI API/password" zp run --tag automation -- python3 sync.py
+
+# 创建与个人主库隔离的独立自动化子库
+zp --vault ~/automation.zpvault init --name "自动化专用库"
+
+# 在终端输出 JSON 格式的安全体检报告
+zp audit --json
 ```
 
 ---

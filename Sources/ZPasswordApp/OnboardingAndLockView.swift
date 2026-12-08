@@ -39,7 +39,7 @@ private struct LockBackdropView: View {
 struct VaultSetupView: View {
     @Bindable var store: VaultStore
 
-    @State private var vaultName: String = "我的密码库"
+    @State private var vaultName: String = L("我的密码库", "My Vault")
     @State private var masterPassword: String = ""
     @State private var confirmPassword: String = ""
     @State private var showPassword: Bool = false
@@ -58,37 +58,38 @@ struct VaultSetupView: View {
     }
 
     var body: some View {
-        ZStack {
+        ZStack(alignment: .topTrailing) {
             LockBackdropView()
 
             ScrollView {
                 VStack(spacing: 22) {
                     VStack(spacing: 12) {
                         ZPasswordLogo(size: 72)
-                        Text("欢迎使用 z-password")
+                        Text(L("欢迎使用 z-password", "Welcome to z-password"))
                             .font(.system(size: 26, weight: .bold, design: .rounded))
-                        Text("创建你的零知识加密密码库。所有密码仅在本地使用 AES-256-GCM 加密存储。")
-                            .font(.system(size: 13))
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: 420)
+                        Text(L(
+                            "创建你的零知识加密密码库。所有密码仅在本地使用 AES-256-GCM 加密存储。",
+                            "Create your zero-knowledge encrypted vault. All passwords are encrypted locally with AES-256-GCM."
+                        ))
+                        .font(.system(size: 13))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 440)
                     }
 
                     VStack(alignment: .leading, spacing: 16) {
-                        // Vault Name
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("密码库名称")
+                            Text(L("密码库名称", "Vault Name"))
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(.secondary)
-                            TextField("例如：个人密码库 / 工作密码库", text: $vaultName)
+                            TextField(L("例如：个人密码库 / 工作密码库", "e.g. Personal Vault / Work Vault"), text: $vaultName)
                                 .textFieldStyle(.roundedBorder)
                                 .controlSize(.large)
                         }
 
-                        // Master Password
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
-                                Text("设置主密码")
+                                Text(L("设置主密码", "Master Password"))
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(.secondary)
                                 Spacer()
@@ -99,7 +100,7 @@ struct VaultSetupView: View {
                                     confirmPassword = masterPassword
                                     showPassword = true
                                 } label: {
-                                    Label("生成易记强短语", systemImage: "wand.and.stars")
+                                    Label(L("生成易记强短语", "Generate Passphrase"), systemImage: "wand.and.stars")
                                         .font(.caption)
                                 }
                                 .buttonStyle(.link)
@@ -108,9 +109,9 @@ struct VaultSetupView: View {
                             HStack(spacing: 6) {
                                 Group {
                                     if showPassword {
-                                        TextField("至少 8 位，建议使用强短语或复杂密码", text: $masterPassword)
+                                        TextField(L("至少 8 位，建议使用强短语或复杂密码", "At least 8 characters (strong passphrase recommended)"), text: $masterPassword)
                                     } else {
-                                        SecureField("至少 8 位，建议使用强短语或复杂密码", text: $masterPassword)
+                                        SecureField(L("至少 8 位，建议使用强短语或复杂密码", "At least 8 characters (strong passphrase recommended)"), text: $masterPassword)
                                     }
                                 }
                                 .textFieldStyle(.roundedBorder)
@@ -124,7 +125,7 @@ struct VaultSetupView: View {
                                 }
                                 .buttonStyle(.bordered)
                                 .controlSize(.large)
-                                .help(showPassword ? "隐藏密码" : "显示密码")
+                                .help(showPassword ? L("隐藏密码", "Hide Password") : L("显示密码", "Show Password"))
                             }
 
                             if !masterPassword.isEmpty {
@@ -133,16 +134,15 @@ struct VaultSetupView: View {
                             }
                         }
 
-                        // Confirm Password
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("确认主密码")
+                            Text(L("确认主密码", "Confirm Master Password"))
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(.secondary)
                             Group {
                                 if showPassword {
-                                    TextField("再次输入主密码", text: $confirmPassword)
+                                    TextField(L("再次输入主密码", "Re-enter master password"), text: $confirmPassword)
                                 } else {
-                                    SecureField("再次输入主密码", text: $confirmPassword)
+                                    SecureField(L("再次输入主密码", "Re-enter master password"), text: $confirmPassword)
                                 }
                             }
                             .textFieldStyle(.roundedBorder)
@@ -152,33 +152,37 @@ struct VaultSetupView: View {
                             }
 
                             if !confirmPassword.isEmpty && confirmPassword != masterPassword {
-                                Label("两次输入的主密码不一致", systemImage: "exclamationmark.triangle.fill")
+                                Label(L("两次输入的主密码不一致", "Master passwords do not match"), systemImage: "exclamationmark.triangle.fill")
                                     .font(.caption)
                                     .foregroundStyle(.red)
                             }
                         }
 
-                        // Starter items toggle
                         Toggle(isOn: $includeSamples) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("创建 3 条示例条目（推荐）")
+                                Text(L("创建 3 条示例条目（推荐）", "Include 3 starter sample items (Recommended)"))
                                     .font(.system(size: 13, weight: .medium))
-                                Text("帮助你快速体验网站登录、API 密钥、两步验证与安全笔记功能，随时可删除")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                Text(L(
+                                    "帮助你快速体验网站登录、API 密钥、两步验证与安全笔记功能，随时可删除",
+                                    "Explore logins, API keys, live 2FA, and secure notes right away — delete anytime"
+                                ))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
                             }
                         }
                         .toggleStyle(.checkbox)
 
-                        // Important Zero-Knowledge reminder
                         HStack(alignment: .top, spacing: 10) {
                             Image(systemName: "exclamationmark.shield.fill")
                                 .foregroundStyle(Color.zpWarning)
                                 .font(.system(size: 16))
-                            Text("重要提示：z-password 采用纯本地零知识加密，不会向任何服务器上传主密码。请务必牢记你的主密码，一旦遗忘将无法找回。")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
+                            Text(L(
+                                "重要提示：z-password 采用纯本地零知识加密，不会向任何服务器上传主密码。请务必牢记你的主密码，一旦遗忘将无法找回。",
+                                "Important: z-password uses local zero-knowledge encryption and never uploads your master password. Please remember it — it cannot be recovered if forgotten."
+                            ))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                         }
                         .padding(10)
                         .background(
@@ -200,7 +204,9 @@ struct VaultSetupView: View {
                                     ProgressView()
                                         .controlSize(.small)
                                 }
-                                Text(store.isBusy ? "正在初始化 AES-256-GCM 密码库…" : "创建加密密码库")
+                                Text(store.isBusy
+                                     ? L("正在初始化 AES-256-GCM 密码库…", "Initializing AES-256-GCM vault…")
+                                     : L("创建加密密码库", "Create Encrypted Vault"))
                                     .fontWeight(.semibold)
                             }
                             .frame(maxWidth: .infinity)
@@ -212,7 +218,7 @@ struct VaultSetupView: View {
 
                         HStack {
                             Spacer()
-                            Button("已有备份？从 .zpvault 文件恢复") {
+                            Button(L("已有备份？从 .zpvault 文件恢复", "Have a backup? Restore from .zpvault")) {
                                 pickBackupToRestore()
                             }
                             .buttonStyle(.link)
@@ -235,6 +241,9 @@ struct VaultSetupView: View {
                 .padding(.vertical, 36)
                 .frame(maxWidth: .infinity)
             }
+
+            LanguageSwitcherButton()
+                .padding(16)
         }
         .sheet(isPresented: $isImportingBackup) {
             RestoreBackupPasswordSheet(
@@ -248,11 +257,11 @@ struct VaultSetupView: View {
 
     private func submitCreate() {
         guard masterPassword.count >= 8 else {
-            localError = "为了你的资产安全，主密码长度至少需要 8 位"
+            localError = L("为了你的资产安全，主密码长度至少需要 8 位", "Master password must be at least 8 characters long")
             return
         }
         guard masterPassword == confirmPassword else {
-            localError = "两次输入的主密码不一致"
+            localError = L("两次输入的主密码不一致", "Master passwords do not match")
             return
         }
         localError = nil
@@ -267,7 +276,7 @@ struct VaultSetupView: View {
 
     private func pickBackupToRestore() {
         let panel = NSOpenPanel()
-        panel.title = "选择 z-password 加密备份文件 (.zpvault)"
+        panel.title = L("选择 z-password 加密备份文件 (.zpvault)", "Select z-password Encrypted Backup (.zpvault)")
         panel.allowedContentTypes = [UTType(filenameExtension: "zpvault") ?? .data]
         panel.allowsMultipleSelection = false
         if panel.runModal() == .OK, let url = panel.url {
@@ -292,7 +301,7 @@ struct VaultLockView: View {
     @FocusState private var isPasswordFocused: Bool
 
     var body: some View {
-        ZStack {
+        ZStack(alignment: .topTrailing) {
             LockBackdropView()
 
             VStack(spacing: 22) {
@@ -300,7 +309,7 @@ struct VaultLockView: View {
                     ZPasswordLogo(size: 76)
                     Text("z-password")
                         .font(.system(size: 28, weight: .bold, design: .rounded))
-                    Text("密码库已锁定 · 本地 AES-256-GCM 加密保护中")
+                    Text(L("密码库已锁定 · 本地 AES-256-GCM 加密保护中", "Vault Locked · Protected Locally with AES-256-GCM"))
                         .font(.system(size: 13))
                         .foregroundStyle(.secondary)
                 }
@@ -309,9 +318,9 @@ struct VaultLockView: View {
                     HStack(spacing: 8) {
                         Group {
                             if showPassword {
-                                TextField("输入主密码解锁", text: $masterPassword)
+                                TextField(L("输入主密码解锁", "Enter master password to unlock"), text: $masterPassword)
                             } else {
-                                SecureField("输入主密码解锁", text: $masterPassword)
+                                SecureField(L("输入主密码解锁", "Enter master password to unlock"), text: $masterPassword)
                             }
                         }
                         .textFieldStyle(.roundedBorder)
@@ -351,7 +360,7 @@ struct VaultLockView: View {
                             } else {
                                 Image(systemName: "lock.open.fill")
                             }
-                            Text(store.isBusy ? "正在验证密钥…" : "解锁密码库")
+                            Text(store.isBusy ? L("正在验证密钥…", "Verifying key…") : L("解锁密码库", "Unlock Vault"))
                                 .fontWeight(.semibold)
                         }
                         .frame(maxWidth: .infinity)
@@ -373,7 +382,7 @@ struct VaultLockView: View {
                             HStack(spacing: 8) {
                                 Image(systemName: "touchid")
                                     .font(.system(size: 16))
-                                Text("使用 \(BiometricKeychainService.biometryDisplayName) 解锁")
+                                Text(L("使用 \(BiometricKeychainService.biometryDisplayName) 解锁", "Unlock with \(BiometricKeychainService.biometryDisplayName)"))
                                     .fontWeight(.medium)
                             }
                             .frame(maxWidth: .infinity)
@@ -398,9 +407,9 @@ struct VaultLockView: View {
                 .modifier(ShakeEffect(animatableData: shakeAttempts))
 
                 HStack(spacing: 16) {
-                    Label("PBKDF2-HMAC-SHA512 (600,000次)", systemImage: "cpu")
+                    Label(L("PBKDF2-HMAC-SHA512 (600,000次)", "PBKDF2-HMAC-SHA512 (600k iter)"), systemImage: "cpu")
                     Text("·")
-                    Button("从备份文件恢复") {
+                    Button(L("从备份文件恢复", "Restore from Backup")) {
                         pickBackup()
                     }
                     .buttonStyle(.link)
@@ -409,6 +418,10 @@ struct VaultLockView: View {
                 .foregroundStyle(.secondary)
             }
             .padding(32)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            LanguageSwitcherButton()
+                .padding(16)
         }
         .onAppear {
             isPasswordFocused = true
@@ -440,7 +453,7 @@ struct VaultLockView: View {
 
     private func pickBackup() {
         let panel = NSOpenPanel()
-        panel.title = "选择要恢复的加密备份 (.zpvault)"
+        panel.title = L("选择要恢复的加密备份 (.zpvault)", "Select Encrypted Backup to Restore (.zpvault)")
         panel.allowedContentTypes = [UTType(filenameExtension: "zpvault") ?? .data]
         if panel.runModal() == .OK, let url = panel.url {
             restoreURL = url
@@ -468,7 +481,7 @@ struct RestoreBackupPasswordSheet: View {
                     .font(.title2)
                     .foregroundStyle(Color.zpAccent)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("从加密备份恢复密码库")
+                    Text(L("从加密备份恢复密码库", "Restore Vault from Backup"))
                         .font(.headline)
                     if let name = backupURL?.lastPathComponent {
                         Text(name)
@@ -478,11 +491,14 @@ struct RestoreBackupPasswordSheet: View {
                 }
             }
 
-            Text("请输入创建该备份时所使用的主密码。验证通过后，当前密码库将被安全替换（原文件会自动保留一份滚动备份）。")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            Text(L(
+                "请输入创建该备份时所使用的主密码。验证通过后，当前密码库将被安全替换（原文件会自动保留一份滚动备份）。",
+                "Enter the master password used for this backup. Once verified, the current vault will be safely replaced (a rolling snapshot of the current file is preserved automatically)."
+            ))
+            .font(.caption)
+            .foregroundStyle(.secondary)
 
-            SecureField("输入该备份的主密码", text: $password)
+            SecureField(L("输入该备份的主密码", "Backup master password"), text: $password)
                 .textFieldStyle(.roundedBorder)
                 .controlSize(.large)
                 .onSubmit { performRestore() }
@@ -495,16 +511,16 @@ struct RestoreBackupPasswordSheet: View {
 
             HStack {
                 Spacer()
-                Button("取消") { onDismiss() }
+                Button(L("取消", "Cancel")) { onDismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button("验证并恢复") { performRestore() }
+                Button(L("验证并恢复", "Verify & Restore")) { performRestore() }
                     .buttonStyle(.borderedProminent)
                     .disabled(password.isEmpty || isRestoring)
                     .keyboardShortcut(.defaultAction)
             }
         }
         .padding(22)
-        .frame(width: 400)
+        .frame(width: 410)
     }
 
     private func performRestore() {

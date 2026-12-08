@@ -45,16 +45,19 @@ extension PasswordStrengthLevel {
 }
 
 enum AccentPalette {
-    static let swatches: [(name: String, hex: String)] = [
-        ("宝石蓝", "#2563EB"),
-        ("靛青紫", "#6366F1"),
-        ("翡翠绿", "#059669"),
-        ("琥珀金", "#D97706"),
-        ("珊瑚红", "#E11D48"),
-        ("深海青", "#0891B2"),
-        ("紫罗兰", "#7C3AED"),
-        ("石墨灰", "#475569")
-    ]
+    @MainActor
+    static var swatches: [(name: String, hex: String)] {
+        [
+            (L("宝石蓝", "Sapphire"), "#2563EB"),
+            (L("靛青紫", "Indigo"), "#6366F1"),
+            (L("翡翠绿", "Emerald"), "#059669"),
+            (L("琥珀金", "Amber"), "#D97706"),
+            (L("珊瑚红", "Rose"), "#E11D48"),
+            (L("深海青", "Cyan"), "#0891B2"),
+            (L("紫罗兰", "Violet"), "#7C3AED"),
+            (L("石墨灰", "Slate"), "#475569")
+        ]
+    }
 }
 
 // MARK: - 1Password-Style Color-Coded Password Display
@@ -143,7 +146,7 @@ struct PasswordStrengthBar: View {
                 }
                 .frame(height: compact ? 5 : 6)
 
-                Text(report.level.displayName)
+                Text(report.level.localizedName)
                     .font(.system(size: compact ? 11 : 12, weight: .semibold))
                     .foregroundStyle(report.level.swiftUIColor)
                     .frame(minWidth: 32, alignment: .trailing)
@@ -151,10 +154,10 @@ struct PasswordStrengthBar: View {
 
             if !compact {
                 HStack(spacing: 12) {
-                    Label("\(Int(report.entropyBits.rounded())) bits 熵值", systemImage: "cpu")
+                    Label(L("\(Int(report.entropyBits.rounded())) bits 熵值", "\(Int(report.entropyBits.rounded())) bits entropy"), systemImage: "cpu")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Label("暴力破解预计：\(report.crackTimeDescription)", systemImage: "shield.lefthalf.filled")
+                    Label(L("暴力破解预计：\(report.localizedCrackTime)", "Crack time: \(report.localizedCrackTime)"), systemImage: "shield.lefthalf.filled")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

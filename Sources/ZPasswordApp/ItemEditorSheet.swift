@@ -55,7 +55,6 @@ struct ItemEditorSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // Top Header Bar
             HStack {
                 HStack(spacing: 10) {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
@@ -66,12 +65,12 @@ struct ItemEditorSheet: View {
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(.white)
                         )
-                    Text(existingItem == nil ? "新建密码条目" : "编辑密码条目")
+                    Text(existingItem == nil ? L("新建密码条目", "New Vault Item") : L("编辑密码条目", "Edit Vault Item"))
                         .font(.headline)
                 }
                 Spacer()
                 Toggle(isOn: $isFavorite) {
-                    Label("收藏", systemImage: isFavorite ? "star.fill" : "star")
+                    Label(L("收藏", "Favorite"), systemImage: isFavorite ? "star.fill" : "star")
                         .foregroundStyle(isFavorite ? .yellow : .secondary)
                 }
                 .toggleStyle(.button)
@@ -83,28 +82,26 @@ struct ItemEditorSheet: View {
 
             Divider()
 
-            // Main Form Content
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    // Section 1: Clear Name, Category & Color
-                    DetailCard(title: "基本信息与标识", systemImage: "tag.fill") {
+                    DetailCard(title: L("基本信息与标识", "Basic Info & Identity"), systemImage: "tag.fill") {
                         VStack(alignment: .leading, spacing: 12) {
                             VStack(alignment: .leading, spacing: 5) {
-                                Text("清晰易懂的名称 *")
+                                Text(L("清晰易懂的名称 *", "Clear Title *"))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
-                                TextField("例如：GitHub 开发者账号 / 招商银行信用卡 / AWS 生产密钥", text: $title)
+                                TextField(L("例如：GitHub 开发者账号 / 招商银行信用卡 / AWS 生产密钥", "e.g. GitHub Main Account / Corporate Visa / AWS Prod Key"), text: $title)
                                     .textFieldStyle(.roundedBorder)
                             }
 
                             HStack(spacing: 14) {
                                 VStack(alignment: .leading, spacing: 5) {
-                                    Text("分类")
+                                    Text(L("分类", "Category"))
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
-                                    Picker("分类", selection: $category) {
+                                    Picker(L("分类", "Category"), selection: $category) {
                                         ForEach(ItemCategory.allCases) { cat in
-                                            Label(cat.displayName, systemImage: cat.sfSymbol).tag(cat)
+                                            Label(cat.localizedName, systemImage: cat.sfSymbol).tag(cat)
                                         }
                                     }
                                     .labelsHidden()
@@ -116,7 +113,7 @@ struct ItemEditorSheet: View {
                                 }
 
                                 VStack(alignment: .leading, spacing: 5) {
-                                    Text("标识颜色")
+                                    Text(L("标识颜色", "Accent Color"))
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                     HStack(spacing: 6) {
@@ -143,29 +140,30 @@ struct ItemEditorSheet: View {
                             }
 
                             VStack(alignment: .leading, spacing: 5) {
-                                Text("标签（逗号分隔，方便快速归类筛选）")
+                                Text(L("标签（逗号分隔，方便快速归类筛选）", "Tags (comma-separated for quick filtering)"))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
-                                TextField("例如：工作, 金融, 服务器", text: $tagsText)
+                                TextField(L("例如：工作, 金融, 服务器", "e.g. work, finance, automation"), text: $tagsText)
                                     .textFieldStyle(.roundedBorder)
                             }
                         }
                     }
 
-                    // Section 2: Credentials & Quick Password Generator
-                    DetailCard(title: "账号与密码", systemImage: "key.fill") {
+                    DetailCard(title: L("账号与密码", "Account & Password"), systemImage: "key.fill") {
                         VStack(alignment: .leading, spacing: 12) {
                             VStack(alignment: .leading, spacing: 5) {
-                                Text(category == .card ? "持卡人 / 卡号" : "用户名 / 邮箱 / 账号")
+                                Text(category == .card ? L("持卡人 / 卡号", "Cardholder / Number") : L("用户名 / 邮箱 / 账号", "Username / Email / Account"))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
-                                TextField("输入登录用户名、邮箱或手机号", text: $username)
+                                TextField(L("输入登录用户名、邮箱或手机号", "Enter username, email, or account ID"), text: $username)
                                     .textFieldStyle(.roundedBorder)
                             }
 
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack {
-                                    Text(category == .apiKey ? "密钥 / Token" : "密码（支持手工输入或一键随机生成）")
+                                    Text(category == .apiKey
+                                         ? L("密钥 / Token", "API Key / Token")
+                                         : L("密码（支持手工输入或一键随机生成）", "Password (enter manually or generate)"))
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                     Spacer()
@@ -173,7 +171,7 @@ struct ItemEditorSheet: View {
                                         password = PasswordGenerator.generateRandom(options: genOptions)
                                         showPassword = true
                                     } label: {
-                                        Label("一键随机生成", systemImage: "sparkles")
+                                        Label(L("一键随机生成", "Quick Generate"), systemImage: "sparkles")
                                             .font(.caption)
                                     }
                                     .buttonStyle(.link)
@@ -181,7 +179,7 @@ struct ItemEditorSheet: View {
                                     Button {
                                         showQuickGenerator.toggle()
                                     } label: {
-                                        Label("高级生成选项", systemImage: "slider.horizontal.3")
+                                        Label(L("高级生成选项", "Options"), systemImage: "slider.horizontal.3")
                                             .font(.caption)
                                     }
                                     .buttonStyle(.link)
@@ -196,10 +194,10 @@ struct ItemEditorSheet: View {
                                 HStack(spacing: 6) {
                                     Group {
                                         if showPassword {
-                                            TextField("输入或生成复杂密码", text: $password)
+                                            TextField(L("输入或生成复杂密码", "Enter or generate strong password"), text: $password)
                                                 .font(.system(size: 13, design: .monospaced))
                                         } else {
-                                            SecureField("输入或生成复杂密码", text: $password)
+                                            SecureField(L("输入或生成复杂密码", "Enter or generate strong password"), text: $password)
                                         }
                                     }
                                     .textFieldStyle(.roundedBorder)
@@ -210,7 +208,7 @@ struct ItemEditorSheet: View {
                                         Image(systemName: showPassword ? "eye.slash" : "eye")
                                     }
                                     .buttonStyle(.bordered)
-                                    .help(showPassword ? "隐藏" : "显示")
+                                    .help(showPassword ? L("隐藏", "Hide") : L("显示", "Show"))
                                 }
 
                                 if !password.isEmpty {
@@ -221,34 +219,33 @@ struct ItemEditorSheet: View {
 
                             VStack(alignment: .leading, spacing: 5) {
                                 HStack {
-                                    Text("两步验证 TOTP 密钥（可选）")
+                                    Text(L("两步验证 TOTP 密钥（可选）", "Two-Factor TOTP Secret (Optional)"))
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                     Spacer()
                                     if !totpSecret.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                                         if let preview = TOTPGenerator.generate(input: totpSecret) {
-                                            Label("预览：\(preview.formattedCode)", systemImage: "checkmark.circle.fill")
+                                            Label(L("预览：\(preview.formattedCode)", "Preview: \(preview.formattedCode)"), systemImage: "checkmark.circle.fill")
                                                 .font(.caption2)
                                                 .foregroundStyle(Color.zpSuccess)
                                         } else {
-                                            Label("格式无效", systemImage: "exclamationmark.triangle.fill")
+                                            Label(L("格式无效", "Invalid format"), systemImage: "exclamationmark.triangle.fill")
                                                 .font(.caption2)
                                                 .foregroundStyle(.orange)
                                         }
                                     }
                                 }
-                                TextField("粘贴 Base32 密钥（如 JBSWY3DPEHPK3PXP）或 otpauth:// 链接", text: $totpSecret)
+                                TextField(L("粘贴 Base32 密钥（如 JBSWY3DPEHPK3PXP）或 otpauth:// 链接", "Paste Base32 secret (e.g. JBSWY3DPEHPK3PXP) or otpauth:// URI"), text: $totpSecret)
                                     .textFieldStyle(.roundedBorder)
                                     .font(.system(size: 12.5, design: .monospaced))
                             }
                         }
                     }
 
-                    // Section 3: URLs & Detailed Notes
-                    DetailCard(title: "网址与详细描述", systemImage: "doc.text.fill") {
+                    DetailCard(title: L("网址与详细描述", "URLs & Detailed Notes"), systemImage: "doc.text.fill") {
                         VStack(alignment: .leading, spacing: 12) {
                             VStack(alignment: .leading, spacing: 5) {
-                                Text("网站地址（每行一个 URL）")
+                                Text(L("网站地址（每行一个 URL）", "Website URLs (one per line)"))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                                 TextEditor(text: $urlsText)
@@ -266,7 +263,7 @@ struct ItemEditorSheet: View {
                             }
 
                             VStack(alignment: .leading, spacing: 5) {
-                                Text("详细描述与安全备注")
+                                Text(L("详细描述与安全备注", "Detailed Notes & Description"))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                                 TextEditor(text: $notes)
@@ -281,37 +278,36 @@ struct ItemEditorSheet: View {
                                                     .strokeBorder(Color.secondary.opacity(0.25), lineWidth: 1)
                                             )
                                     )
-                                Text("可记录账号用途、密保问题、绑定手机、恢复代码或操作说明，同样受端到端加密保护。")
+                                Text(L("可记录账号用途、密保问题、绑定手机、恢复代码或操作说明，同样受端到端加密保护。", "Store account purpose, security questions, recovery codes, or instructions — end-to-end encrypted."))
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
                             }
                         }
                     }
 
-                    // Section 4: Custom Fields
-                    DetailCard(title: "自定义字段", systemImage: "plus.rectangle.on.rectangle") {
+                    DetailCard(title: L("自定义字段", "Custom Fields"), systemImage: "plus.rectangle.on.rectangle") {
                         VStack(alignment: .leading, spacing: 10) {
                             if customFields.isEmpty {
-                                Text("按需添加额外字段，例如：恢复邮箱、安全问题、PIN 码、有效日期、服务器 IP 等。")
+                                Text(L("按需添加额外字段，例如：恢复邮箱、安全问题、PIN 码、有效日期、服务器 IP 等。", "Add extra fields such as recovery email, PIN, expiry date, or server IP."))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             } else {
                                 ForEach($customFields) { $field in
                                     HStack(spacing: 8) {
-                                        TextField("字段名称", text: $field.label)
+                                        TextField(L("字段名称", "Label"), text: $field.label)
                                             .textFieldStyle(.roundedBorder)
                                             .frame(width: 130)
 
-                                        TextField("字段内容", text: $field.value)
+                                        TextField(L("字段内容", "Value"), text: $field.value)
                                             .textFieldStyle(.roundedBorder)
 
                                         Picker("", selection: $field.type) {
                                             ForEach(CustomFieldType.allCases) { t in
-                                                Text(t.displayName).tag(t)
+                                                Text(t.localizedName).tag(t)
                                             }
                                         }
                                         .labelsHidden()
-                                        .frame(width: 90)
+                                        .frame(width: 100)
 
                                         Button(role: .destructive) {
                                             customFields.removeAll { $0.id == field.id }
@@ -327,7 +323,7 @@ struct ItemEditorSheet: View {
                             Button {
                                 customFields.append(CustomField(label: "", value: "", type: .text))
                             } label: {
-                                Label("添加自定义字段", systemImage: "plus.circle")
+                                Label(L("添加自定义字段", "Add Custom Field"), systemImage: "plus.circle")
                                     .font(.caption)
                             }
                             .buttonStyle(.bordered)
@@ -346,18 +342,17 @@ struct ItemEditorSheet: View {
 
             Divider()
 
-            // Footer Action Bar
             HStack {
-                Text("保存后将立即通过 AES-256-GCM 原子加密落盘")
+                Text(L("保存后将立即通过 AES-256-GCM 原子加密落盘", "Saved atomically to disk with AES-256-GCM encryption"))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 Spacer()
-                Button("取消") {
+                Button(L("取消", "Cancel")) {
                     onCancel()
                 }
                 .keyboardShortcut(.cancelAction)
 
-                Button(existingItem == nil ? "保存条目" : "保存修改") {
+                Button(existingItem == nil ? L("保存条目", "Save Item") : L("保存修改", "Save Changes")) {
                     save()
                 }
                 .buttonStyle(.borderedProminent)
@@ -373,7 +368,7 @@ struct ItemEditorSheet: View {
     private func save() {
         let cleanedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanedTitle.isEmpty else {
-            validationError = "请填写一个清晰易懂的名称"
+            validationError = L("请填写一个清晰易懂的名称", "Please enter a clear title")
             return
         }
 
@@ -420,7 +415,7 @@ private struct InlineQuickGeneratorPopover: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Label("快速密码生成器", systemImage: "wand.and.stars")
+                Label(L("快速密码生成器", "Quick Generator"), systemImage: "wand.and.stars")
                     .font(.headline)
                 Spacer()
                 Button {
@@ -441,7 +436,7 @@ private struct InlineQuickGeneratorPopover: View {
                 )
 
             HStack {
-                Text("长度：\(options.length) 位")
+                Text(L("长度：\(options.length) 位", "Length: \(options.length)"))
                     .font(.caption)
                 Slider(
                     value: Binding(
@@ -454,19 +449,19 @@ private struct InlineQuickGeneratorPopover: View {
             }
 
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 6) {
-                Toggle("大写 (A-Z)", isOn: $options.includeUppercase)
-                Toggle("小写 (a-z)", isOn: $options.includeLowercase)
-                Toggle("数字 (0-9)", isOn: $options.includeDigits)
-                Toggle("特殊符号", isOn: $options.includeSymbols)
+                Toggle(L("大写 (A-Z)", "Uppercase (A-Z)"), isOn: $options.includeUppercase)
+                Toggle(L("小写 (a-z)", "Lowercase (a-z)"), isOn: $options.includeLowercase)
+                Toggle(L("数字 (0-9)", "Digits (0-9)"), isOn: $options.includeDigits)
+                Toggle(L("特殊符号", "Symbols"), isOn: $options.includeSymbols)
             }
             .font(.caption)
             .onChange(of: options) { _, _ in regenerate() }
 
-            Toggle("排除易混淆字符 (0/O/1/l/I)", isOn: $options.excludeAmbiguous)
+            Toggle(L("排除易混淆字符 (0/O/1/l/I)", "Exclude ambiguous (0/O/1/l/I)"), isOn: $options.excludeAmbiguous)
                 .font(.caption)
 
             HStack {
-                Button("切换易记短语") {
+                Button(L("切换易记短语", "Passphrase")) {
                     preview = PasswordGenerator.generatePassphrase()
                 }
                 .buttonStyle(.bordered)
@@ -474,7 +469,7 @@ private struct InlineQuickGeneratorPopover: View {
 
                 Spacer()
 
-                Button("填入此密码") {
+                Button(L("填入此密码", "Use Password")) {
                     onApply(preview)
                 }
                 .buttonStyle(.borderedProminent)
@@ -482,7 +477,7 @@ private struct InlineQuickGeneratorPopover: View {
             }
         }
         .padding(16)
-        .frame(width: 340)
+        .frame(width: 350)
         .onAppear {
             if preview.isEmpty { regenerate() }
         }

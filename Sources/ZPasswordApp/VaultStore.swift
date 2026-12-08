@@ -116,7 +116,9 @@ final class VaultStore {
     func createNewVault(vaultName: String, masterPassword: String, includeSampleItems: Bool) async {
         isBusy = true
         lastError = nil
-        let cleanName = vaultName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "我的密码库" : vaultName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanName = vaultName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? L("我的密码库", "My Vault")
+            : vaultName.trimmingCharacters(in: .whitespacesAndNewlines)
 
         var newVault = VaultData(vaultName: cleanName)
         if includeSampleItems {
@@ -140,7 +142,7 @@ final class VaultStore {
             self.state = .unlocked
             self.selectedItemID = newVault.items.first?.id
             self.startAutoLock()
-            self.clipboard.showNotice("已创建加密密码库（AES-256-GCM）")
+            self.clipboard.showNotice(L("已创建加密密码库（AES-256-GCM）", "Encrypted vault created (AES-256-GCM)"))
         } catch {
             self.lastError = error.localizedDescription
         }
@@ -228,7 +230,7 @@ final class VaultStore {
             sidebarSelection = .allItems
         }
         persistVault()
-        clipboard.showNotice("已保存「\(newItem.title)」")
+        clipboard.showNotice(L("已保存「\(newItem.title)」", "Saved \"\(newItem.title)\""))
     }
 
     func updateItem(_ updated: VaultItem) {
@@ -251,7 +253,7 @@ final class VaultStore {
         vault.items[idx] = item
         vault.updatedAt = now
         persistVault()
-        clipboard.showNotice("已更新「\(item.title)」")
+        clipboard.showNotice(L("已更新「\(item.title)」", "Updated \"\(item.title)\""))
     }
 
     func toggleFavorite(_ item: VaultItem) {
@@ -265,7 +267,7 @@ final class VaultStore {
     func duplicateItem(_ item: VaultItem) {
         var copy = item
         copy.id = UUID()
-        copy.title = "\(item.title) (副本)"
+        copy.title = "\(item.title) \(L("(副本)", "(Copy)"))"
         copy.isFavorite = false
         copy.trashedAt = nil
         copy.createdAt = Date()
@@ -284,7 +286,7 @@ final class VaultStore {
             selectedItemID = filteredItems.first?.id
         }
         persistVault()
-        clipboard.showNotice("已移至废纸篓，可随时恢复")
+        clipboard.showNotice(L("已移至废纸篓，可随时恢复", "Moved to Trash (recoverable)"))
     }
 
     func restoreFromTrash(_ item: VaultItem) {
@@ -293,7 +295,7 @@ final class VaultStore {
         vault.items[idx].updatedAt = Date()
         vault.updatedAt = Date()
         persistVault()
-        clipboard.showNotice("已恢复「\(item.title)」")
+        clipboard.showNotice(L("已恢复「\(item.title)」", "Restored \"\(item.title)\""))
     }
 
     func permanentlyDelete(_ item: VaultItem) {
@@ -303,7 +305,7 @@ final class VaultStore {
             selectedItemID = filteredItems.first?.id
         }
         persistVault()
-        clipboard.showNotice("已永久删除「\(item.title)」")
+        clipboard.showNotice(L("已永久删除「\(item.title)」", "Permanently deleted \"\(item.title)\""))
     }
 
     func emptyTrash() {
@@ -311,7 +313,7 @@ final class VaultStore {
         vault.updatedAt = Date()
         selectedItemID = nil
         persistVault()
-        clipboard.showNotice("已清空废纸篓")
+        clipboard.showNotice(L("已清空废纸篓", "Trash emptied"))
     }
 
     func markItemUsed(_ item: VaultItem) {
@@ -363,12 +365,12 @@ final class VaultStore {
 
     func setTouchIDEnabled(_ enabled: Bool) -> String? {
         if enabled {
-            guard let session = keySession else { return "密码库尚未解锁" }
+            guard let session = keySession else { return L("密码库尚未解锁", "Vault is locked") }
             do {
                 try BiometricKeychainService.storeVEK(session.rawVEKData())
                 vault.settings.touchIDEnabled = true
                 persistVault(createBackup: false)
-                clipboard.showNotice("已启用触控 ID 快速解锁")
+                clipboard.showNotice(L("已启用触控 ID 快速解锁", "Touch ID unlock enabled"))
                 return nil
             } catch {
                 return error.localizedDescription
@@ -377,13 +379,13 @@ final class VaultStore {
             BiometricKeychainService.deleteStoredVEK()
             vault.settings.touchIDEnabled = false
             persistVault(createBackup: false)
-            clipboard.showNotice("已关闭触控 ID 解锁")
+            clipboard.showNotice(L("已关闭触控 ID 解锁", "Touch ID unlock disabled"))
             return nil
         }
     }
 
     func changeMasterPassword(currentPassword: String, newPassword: String) async -> String? {
-        guard let session = keySession else { return "密码库未解锁" }
+        guard let session = keySession else { return L("密码库未解锁", "Vault is locked") }
         let storageRef = storage
         let vaultSnapshot = vault
 
@@ -401,7 +403,7 @@ final class VaultStore {
                 try storageRef.saveEnvelope(updatedEnv, createRollingBackup: true, maxRollingBackups: vaultSnapshot.settings.maxRollingBackups)
             }.value
 
-            clipboard.showNotice("主密码已安全更换")
+            clipboard.showNotice(L("主密码已安全更换", "Master password updated"))
             return nil
         } catch {
             return error.localizedDescription
@@ -422,7 +424,7 @@ final class VaultStore {
         guard let session = keySession else { throw CryptoError.authenticationFailed }
         let envelope = try CryptoEngine.sealVault(vault: vault, session: session)
         try storage.exportEnvelope(envelope, to: url)
-        clipboard.showNotice("已导出加密备份：\(url.lastPathComponent)")
+        clipboard.showNotice(L("已导出加密备份：\(url.lastPathComponent)", "Exported encrypted backup: \(url.lastPathComponent)"))
     }
 
     func restoreEncryptedBackup(from url: URL, masterPassword: String) async -> String? {
@@ -445,7 +447,7 @@ final class VaultStore {
                 try? BiometricKeychainService.storeVEK(newSession.rawVEKData())
             }
             self.startAutoLock()
-            self.clipboard.showNotice("已成功恢复加密密码库（共 \(restoredVault.activeItems.count) 条）")
+            self.clipboard.showNotice(L("已成功恢复加密密码库（共 \(restoredVault.activeItems.count) 条）", "Vault restored (\(restoredVault.activeItems.count) items)"))
             return nil
         } catch {
             return error.localizedDescription
@@ -458,14 +460,14 @@ final class VaultStore {
         vault.items.insert(contentsOf: imported, at: 0)
         vault.updatedAt = Date()
         persistVault()
-        clipboard.showNotice("已成功导入 \(imported.count) 条密码记录")
+        clipboard.showNotice(L("已成功导入 \(imported.count) 条密码记录", "Imported \(imported.count) items"))
         return imported.count
     }
 
     func exportCSV(to url: URL) throws {
         let csv = CSVTransfer.exportCSV(items: vault.items)
         try csv.write(to: url, atomically: true, encoding: .utf8)
-        clipboard.showNotice("已导出 CSV 文件，请妥善保管并及时清理明文副本")
+        clipboard.showNotice(L("已导出 CSV 文件，请妥善保管并及时清理明文副本", "Exported CSV — keep secure and delete plaintext copy after use"))
     }
 
     func listLocalBackups() -> [VaultBackupInfo] {
@@ -484,7 +486,7 @@ final class VaultStore {
                 maxRollingBackups: vault.settings.maxRollingBackups
             )
         } catch {
-            lastError = "保存失败：\(error.localizedDescription)"
+            lastError = L("保存失败：\(error.localizedDescription)", "Save failed: \(error.localizedDescription)")
         }
     }
 

@@ -12,35 +12,34 @@ struct ItemDetailView: View {
     @State private var showHistory: Bool = false
     @State private var showDeleteConfirm: Bool = false
 
-    private static let dateFormatter: DateFormatter = {
+    private func formatDate(_ date: Date) -> String {
         let df = DateFormatter()
         df.dateStyle = .medium
         df.timeStyle = .short
-        df.locale = Locale(identifier: "zh_CN")
-        return df
-    }()
+        df.locale = LanguageManager.shared.language.locale
+        return df.string(from: date)
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                // Trashed banner
                 if item.isTrashed {
                     HStack(spacing: 12) {
                         Image(systemName: "trash.fill")
                             .foregroundStyle(.red)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("此条目位于废纸篓中")
+                            Text(L("此条目位于废纸篓中", "This item is in the Trash"))
                                 .font(.system(size: 13, weight: .semibold))
-                            Text("你可以随时将其恢复到密码库，或选择永久彻底删除。")
+                            Text(L("你可以随时将其恢复到密码库，或选择永久彻底删除。", "You can restore it to your vault anytime, or delete it permanently."))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Button("恢复项目") {
+                        Button(L("恢复项目", "Restore")) {
                             store.restoreFromTrash(item)
                         }
                         .buttonStyle(.borderedProminent)
-                        Button("永久删除", role: .destructive) {
+                        Button(L("永久删除", "Delete Forever"), role: .destructive) {
                             showDeleteConfirm = true
                         }
                         .buttonStyle(.bordered)
@@ -56,34 +55,28 @@ struct ItemDetailView: View {
                     )
                 }
 
-                // Header section
                 headerSection
 
-                // Primary Credentials Card
                 if !item.username.isEmpty || !item.password.isEmpty {
                     credentialsCard
                 }
 
-                // Live TOTP 2FA Card
                 if !item.totpSecret.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     TOTPLiveCard(secret: item.totpSecret) { code in
-                        store.copySecret(code, label: "两步验证码", item: item)
+                        store.copySecret(code, label: L("两步验证码", "2FA Code"), item: item)
                     }
                 }
 
-                // URLs Card
                 if !item.urls.isEmpty {
                     urlsCard
                 }
 
-                // Custom Fields Card
                 if !item.customFields.isEmpty {
                     customFieldsCard
                 }
 
-                // Detailed Description / Notes Card
                 if !item.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    DetailCard(title: "详细描述与备注", systemImage: "text.alignleft") {
+                    DetailCard(title: L("详细描述与备注", "Notes & Description"), systemImage: "text.alignleft") {
                         VStack(alignment: .leading, spacing: 10) {
                             Text(item.notes)
                                 .font(.system(size: 13.5))
@@ -94,9 +87,9 @@ struct ItemDetailView: View {
                             HStack {
                                 Spacer()
                                 Button {
-                                    store.copyPlain(item.notes, label: "备注内容", item: item)
+                                    store.copyPlain(item.notes, label: L("备注内容", "Notes"), item: item)
                                 } label: {
-                                    Label("复制备注", systemImage: "doc.on.doc")
+                                    Label(L("复制备注", "Copy Notes"), systemImage: "doc.on.doc")
                                         .font(.caption)
                                 }
                                 .buttonStyle(.bordered)
@@ -106,12 +99,10 @@ struct ItemDetailView: View {
                     }
                 }
 
-                // Password History Card
                 if !item.passwordHistory.isEmpty {
                     passwordHistoryCard
                 }
 
-                // Metadata Footer
                 metadataFooter
             }
             .padding(24)
@@ -126,16 +117,16 @@ struct ItemDetailView: View {
             LargeTypePasswordPopover(password: item.password)
         }
         .confirmationDialog(
-            "确认永久删除「\(item.title)」？",
+            L("确认永久删除「\(item.title)」？", "Permanently delete \"\(item.title)\"?"),
             isPresented: $showDeleteConfirm,
             titleVisibility: .visible
         ) {
-            Button("永久删除", role: .destructive) {
+            Button(L("永久删除", "Delete Forever"), role: .destructive) {
                 store.permanentlyDelete(item)
             }
-            Button("取消", role: .cancel) {}
+            Button(L("取消", "Cancel"), role: .cancel) {}
         } message: {
-            Text("永久删除后，该条目将无法再从废纸篓恢复。")
+            Text(L("永久删除后，该条目将无法再从废纸篓恢复。", "Once deleted permanently, this item cannot be recovered."))
         }
     }
 
@@ -159,7 +150,7 @@ struct ItemDetailView: View {
                 }
 
                 HStack(spacing: 8) {
-                    Label(item.category.displayName, systemImage: item.category.sfSymbol)
+                    Label(item.category.localizedName, systemImage: item.category.sfSymbol)
                         .font(.system(size: 11.5, weight: .medium))
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
@@ -188,12 +179,12 @@ struct ItemDetailView: View {
                             .foregroundStyle(item.isFavorite ? .yellow : .secondary)
                     }
                     .buttonStyle(.bordered)
-                    .help(item.isFavorite ? "取消收藏" : "加入收藏")
+                    .help(item.isFavorite ? L("取消收藏", "Remove Favorite") : L("加入收藏", "Add to Favorites"))
 
                     Button {
                         store.editingItem = item
                     } label: {
-                        Label("编辑", systemImage: "pencil")
+                        Label(L("编辑", "Edit"), systemImage: "pencil")
                     }
                     .buttonStyle(.borderedProminent)
 
@@ -201,13 +192,13 @@ struct ItemDetailView: View {
                         Button {
                             store.duplicateItem(item)
                         } label: {
-                            Label("创建副本", systemImage: "plus.square.on.square")
+                            Label(L("创建副本", "Duplicate"), systemImage: "plus.square.on.square")
                         }
                         Divider()
                         Button(role: .destructive) {
                             store.moveToTrash(item)
                         } label: {
-                            Label("移至废纸篓", systemImage: "trash")
+                            Label(L("移至废纸篓", "Move to Trash"), systemImage: "trash")
                         }
                     } label: {
                         Image(systemName: "ellipsis.circle")
@@ -224,12 +215,12 @@ struct ItemDetailView: View {
     private var credentialsCard: some View {
         let strength = PasswordGenerator.evaluateStrength(of: item.password)
 
-        return DetailCard(title: "凭据信息", systemImage: "key.fill") {
+        return DetailCard(title: L("凭据信息", "Credentials"), systemImage: "key.fill") {
             VStack(alignment: .leading, spacing: 14) {
                 if !item.username.isEmpty {
                     HStack(alignment: .center) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(item.category == .card ? "持卡人 / 卡号" : "用户名 / 账号")
+                            Text(item.category == .card ? L("持卡人 / 卡号", "Cardholder / Number") : L("用户名 / 账号", "Username / Account"))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                             Text(item.username)
@@ -238,9 +229,9 @@ struct ItemDetailView: View {
                         }
                         Spacer()
                         Button {
-                            store.copyPlain(item.username, label: "用户名", item: item)
+                            store.copyPlain(item.username, label: L("用户名", "Username"), item: item)
                         } label: {
-                            Label("复制", systemImage: "doc.on.doc")
+                            Label(L("复制", "Copy"), systemImage: "doc.on.doc")
                                 .font(.caption)
                         }
                         .buttonStyle(.bordered)
@@ -256,7 +247,9 @@ struct ItemDetailView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack(alignment: .center, spacing: 8) {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(item.category == .apiKey ? "密钥 / Token" : (item.category == .card ? "安全码 / PIN" : "密码"))
+                                Text(item.category == .apiKey
+                                     ? L("密钥 / Token", "API Key / Token")
+                                     : (item.category == .card ? L("安全码 / PIN", "CVV / PIN") : L("密码", "Password")))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
 
@@ -280,7 +273,7 @@ struct ItemDetailView: View {
                                 }
                                 .buttonStyle(.bordered)
                                 .controlSize(.small)
-                                .help(revealPassword ? "隐藏密码" : "显示密码")
+                                .help(revealPassword ? L("隐藏密码", "Hide Password") : L("显示密码", "Reveal Password"))
 
                                 Button {
                                     showLargeType.toggle()
@@ -289,12 +282,12 @@ struct ItemDetailView: View {
                                 }
                                 .buttonStyle(.bordered)
                                 .controlSize(.small)
-                                .help("大字号清晰查看（区分 0/O 与 1/l）")
+                                .help(L("大字号清晰查看（区分 0/O 与 1/l）", "Large Type Viewer (distinguish 0/O and 1/l)"))
 
                                 Button {
-                                    store.copySecret(item.password, label: "密码", item: item)
+                                    store.copySecret(item.password, label: L("密码", "Password"), item: item)
                                 } label: {
-                                    Label("复制密码", systemImage: "doc.on.doc.fill")
+                                    Label(L("复制密码", "Copy"), systemImage: "doc.on.doc.fill")
                                         .font(.caption)
                                 }
                                 .buttonStyle(.borderedProminent)
@@ -312,7 +305,7 @@ struct ItemDetailView: View {
     // MARK: - URLs Card
 
     private var urlsCard: some View {
-        DetailCard(title: "关联网址", systemImage: "link") {
+        DetailCard(title: L("关联网址", "Websites & URLs"), systemImage: "link") {
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(Array(item.urls.enumerated()), id: \.offset) { idx, rawURL in
                     if idx > 0 { Divider() }
@@ -325,18 +318,18 @@ struct ItemDetailView: View {
                             .textSelection(.enabled)
                         Spacer()
                         Button {
-                            store.copyPlain(rawURL, label: "网址", item: item)
+                            store.copyPlain(rawURL, label: L("网址", "URL"), item: item)
                         } label: {
                             Image(systemName: "doc.on.doc")
                         }
                         .buttonStyle(.bordered)
                         .controlSize(.small)
-                        .help("复制网址")
+                        .help(L("复制网址", "Copy URL"))
 
                         Button {
                             openExternalURL(rawURL)
                         } label: {
-                            Label("打开", systemImage: "arrow.up.right.square")
+                            Label(L("打开", "Open"), systemImage: "arrow.up.right.square")
                                 .font(.caption)
                         }
                         .buttonStyle(.bordered)
@@ -350,14 +343,14 @@ struct ItemDetailView: View {
     // MARK: - Custom Fields Card
 
     private var customFieldsCard: some View {
-        DetailCard(title: "自定义字段", systemImage: "list.bullet.rectangle") {
+        DetailCard(title: L("自定义字段", "Custom Fields"), systemImage: "list.bullet.rectangle") {
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(Array(item.customFields.enumerated()), id: \.element.id) { idx, field in
                     if idx > 0 { Divider() }
                     let isRevealed = field.type != .concealed || revealedCustomFieldIDs.contains(field.id)
                     HStack(alignment: .center, spacing: 8) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(field.label.isEmpty ? "未命名字段" : field.label)
+                            Text(field.label.isEmpty ? L("未命名字段", "Untitled Field") : field.label)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                             if isRevealed {
@@ -392,16 +385,16 @@ struct ItemDetailView: View {
 
                         Button {
                             if field.type == .concealed {
-                                store.copySecret(field.value, label: field.label.isEmpty ? "密文字段" : field.label, item: item)
+                                store.copySecret(field.value, label: field.label.isEmpty ? L("密文字段", "Secret") : field.label, item: item)
                             } else {
-                                store.copyPlain(field.value, label: field.label.isEmpty ? "字段内容" : field.label, item: item)
+                                store.copyPlain(field.value, label: field.label.isEmpty ? L("字段内容", "Field") : field.label, item: item)
                             }
                         } label: {
                             Image(systemName: "doc.on.doc")
                         }
                         .buttonStyle(.bordered)
                         .controlSize(.small)
-                        .help("复制")
+                        .help(L("复制", "Copy"))
                     }
                 }
             }
@@ -419,13 +412,13 @@ struct ItemDetailView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 ColoredPasswordText(password: entry.password, fontSize: 12.5)
-                                Text("变更于 \(Self.dateFormatter.string(from: entry.changedAt))")
+                                Text(L("变更于 \(formatDate(entry.changedAt))", "Changed \(formatDate(entry.changedAt))"))
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
                             }
                             Spacer()
                             Button {
-                                store.copySecret(entry.password, label: "历史密码", item: item)
+                                store.copySecret(entry.password, label: L("历史密码", "Previous Password"), item: item)
                             } label: {
                                 Image(systemName: "doc.on.doc")
                             }
@@ -436,9 +429,12 @@ struct ItemDetailView: View {
                 }
                 .padding(.top, 8)
             } label: {
-                Label("密码修改历史（共 \(item.passwordHistory.count) 条）", systemImage: "clock.arrow.circlepath")
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                Label(
+                    L("密码修改历史（共 \(item.passwordHistory.count) 条）", "Password History (\(item.passwordHistory.count))"),
+                    systemImage: "clock.arrow.circlepath"
+                )
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundStyle(.secondary)
             }
         }
     }
@@ -447,13 +443,13 @@ struct ItemDetailView: View {
 
     private var metadataFooter: some View {
         HStack(spacing: 16) {
-            Label("创建：\(Self.dateFormatter.string(from: item.createdAt))", systemImage: "calendar")
-            Label("修改：\(Self.dateFormatter.string(from: item.updatedAt))", systemImage: "pencil.circle")
+            Label(L("创建：\(formatDate(item.createdAt))", "Created: \(formatDate(item.createdAt))"), systemImage: "calendar")
+            Label(L("修改：\(formatDate(item.updatedAt))", "Modified: \(formatDate(item.updatedAt))"), systemImage: "pencil.circle")
             if let lastUsed = item.lastUsedAt {
-                Label("最近使用：\(Self.dateFormatter.string(from: lastUsed))", systemImage: "hand.tap")
+                Label(L("最近使用：\(formatDate(lastUsed))", "Last Used: \(formatDate(lastUsed))"), systemImage: "hand.tap")
             }
             Spacer()
-            Label("AES-256-GCM 已加密", systemImage: "lock.shield")
+            Label(L("AES-256-GCM 已加密", "AES-256-GCM Encrypted"), systemImage: "lock.shield")
                 .foregroundStyle(Color.zpSuccess)
         }
         .font(.caption2)
@@ -478,7 +474,7 @@ private struct TOTPLiveCard: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1.0)) { context in
-            DetailCard(title: "两步验证 (TOTP 动态码)", systemImage: "checkmark.shield.fill") {
+            DetailCard(title: L("两步验证 (TOTP 动态码)", "Two-Factor Authentication (TOTP)"), systemImage: "checkmark.shield.fill") {
                 if let totp = TOTPGenerator.generate(input: secret, at: context.date) {
                     HStack(spacing: 14) {
                         ZStack {
@@ -502,7 +498,7 @@ private struct TOTPLiveCard: View {
                             Text(totp.formattedCode)
                                 .font(.system(size: 24, weight: .bold, design: .monospaced))
                                 .foregroundStyle(totp.secondsRemaining <= 5 ? Color.red : Color.primary)
-                            Text("每 \(totp.period) 秒自动刷新一次")
+                            Text(L("每 \(totp.period) 秒自动刷新一次", "Refreshes every \(totp.period) seconds"))
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
                         }
@@ -512,14 +508,14 @@ private struct TOTPLiveCard: View {
                         Button {
                             onCopy(totp.code)
                         } label: {
-                            Label("复制动态码", systemImage: "doc.on.doc")
+                            Label(L("复制动态码", "Copy Code"), systemImage: "doc.on.doc")
                                 .font(.caption)
                         }
                         .buttonStyle(.borderedProminent)
                         .controlSize(.small)
                     }
                 } else {
-                    Label("TOTP 密钥格式无效，请检查 Base32 密钥或 otpauth:// 链接", systemImage: "exclamationmark.triangle")
+                    Label(L("TOTP 密钥格式无效，请检查 Base32 密钥或 otpauth:// 链接", "Invalid TOTP secret. Please check the Base32 key or otpauth:// URI."), systemImage: "exclamationmark.triangle")
                         .font(.caption)
                         .foregroundStyle(.orange)
                 }
@@ -536,13 +532,13 @@ private struct LargeTypePasswordPopover: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Label("大字号清晰显示", systemImage: "textformat.size.larger")
+                Label(L("大字号清晰显示", "Large Type"), systemImage: "textformat.size.larger")
                     .font(.headline)
                 Spacer()
                 HStack(spacing: 10) {
-                    Label("字母", systemImage: "circle.fill").foregroundStyle(.primary)
-                    Label("数字", systemImage: "circle.fill").foregroundStyle(Color(hex: "#2563EB"))
-                    Label("符号", systemImage: "circle.fill").foregroundStyle(Color(hex: "#E11D48"))
+                    Label(L("字母", "Letters"), systemImage: "circle.fill").foregroundStyle(.primary)
+                    Label(L("数字", "Digits"), systemImage: "circle.fill").foregroundStyle(Color(hex: "#2563EB"))
+                    Label(L("符号", "Symbols"), systemImage: "circle.fill").foregroundStyle(Color(hex: "#E11D48"))
                 }
                 .font(.caption2)
             }

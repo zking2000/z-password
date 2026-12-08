@@ -32,6 +32,11 @@
 - **Security Audit Dashboard (Watchtower)**: Real-time 0–100 vault health score scanning for weak passwords, reused password groups, aged passwords (>180 days), and logins missing 2FA—with one-click navigation to fix issues.
 - **Backup, Export & Import**: Export/restore encrypted `.zpvault` backups, plus RFC 4180 CSV import/export compatible with 1Password, Chrome, and Bitwarden (plaintext CSV export requires master password re-verification).
 
+### 5. `zp` Command-Line Interface (Automation CLI)
+- **Bundled Native CLI**: Ships right inside `z-password.app/Contents/MacOS/zp` and shares the exact same `ZPasswordCore` encryption, atomic vault storage, and Touch ID Keychain unlock.
+- **Zero-Disk Secret Injection (`zp run`)**: Resolves `zp://ItemTitle/field` environment references or `--map ENV=Item:field` bindings directly into child processes without ever writing plaintext secrets to disk (supports `--tag` scope restriction for least privilege).
+- **Full Scriptable CRUD & JSON Output**: `init`, `list`, `get --field`, `totp`, `add`, `update`, `delete`, `generate --save`, `audit`, `export`, and `import` with `--json`, `--biometric`, `--password-stdin`, and custom `--vault` support.
+
 ---
 
 ## Project Structure
@@ -60,6 +65,10 @@ z-password/
 │       ├── PasswordGeneratorView.swift  # Standalone password generator studio
 │       ├── WatchtowerView.swift         # Security Watchtower audit dashboard
 │       └── SettingsView.swift           # Security settings, backups & crypto specs
+│   └── ZPasswordCLI/                    # Native `zp` CLI for automation & secret injection
+│       ├── ZPasswordCLI.swift           # Subcommands: init, list, get, totp, add, update, run, audit...
+│       ├── CLIParser.swift              # Flag/option & passthrough `--` argument parser
+│       └── CLIIO.swift                  # Hidden TTY prompt, concealed clipboard & Touch ID bridge
 ├── Tests/
 │   └── ZPasswordCoreTests/
 │       └── ZPasswordCoreTests.swift     # 12 Swift Testing unit tests covering crypto & core features
@@ -68,8 +77,9 @@ z-password/
 │   ├── run_tests.sh                     # Test runner script
 │   └── build_release.sh                 # One-step Release build, signing & .app/.dmg packager
 └── dist/
-    ├── z-password.app                   # Compiled & signed macOS application bundle
-    └── z-password-1.0.1.dmg             # macOS drag-to-Applications installer image
+    ├── z-password.app                   # Compiled & signed macOS application bundle (includes `zp` CLI)
+    ├── zp                               # Standalone CLI binary
+    └── z-password-1.1.0.dmg             # macOS drag-to-Applications installer image
 ```
 
 ---
@@ -79,7 +89,9 @@ z-password/
 ### Install Prebuilt Package (Recommended)
 > **System Requirements**: macOS 14.0 (Sonoma) or later on Apple Silicon (`arm64`).
 
-1. Double-click `dist/z-password-1.0.1.dmg` and drag **z-password.app** into **Applications**.
+1. Double-click `dist/z-password-1.1.0.dmg`, then choose either:
+   - **One-Step Installer (Recommended — installs App + `zp` CLI together)**: Double-click **`Install z-password.pkg`** to install both `/Applications/z-password.app` and `/usr/local/bin/zp` automatically.
+   - **Drag & Drop**: Drag **z-password.app** into **Applications** and open it once—`z-password` automatically links `zp` into `/opt/homebrew/bin` or `/usr/local/bin` if writable (or click **Install zp CLI** in Settings).
 2. **First Launch — Bypassing macOS Gatekeeper (Required once)**:
    Because the prebuilt package uses local ad-hoc code signing (not signed with a paid Apple Developer ID / notarized), macOS adds a quarantine flag to downloaded copies and may warn *"z-password cannot be opened because the developer cannot be verified"* or *"is damaged and can't be opened"*. You only need to allow it once using either method below:
 
@@ -103,6 +115,39 @@ Requires macOS 14+ and Apple Swift 6 toolchain (Xcode or Command Line Tools).
 
 # Build Release binary, generate AppIcon.icns, sign .app, and package .dmg
 ./scripts/build_release.sh
+```
+
+### Using the `zp` CLI for Automation
+Link the bundled `zp` binary into your `PATH`:
+
+```bash
+sudo ln -sf /Applications/z-password.app/Contents/MacOS/zp /usr/local/bin/zp
+```
+
+Common automation workflows:
+
+```bash
+# Generate a 24-char strong password and copy (concealed)
+zp generate --length 24 --copy
+
+# Generate and save directly into the vault with an automation tag
+zp generate --mode passphrase --words 5 --save "Prod DB" --tag automation
+
+# Fetch a single field for shell scripts (stdout contains only the raw value)
+TOKEN=$(zp get "OpenAI API" --field password)
+
+# Output live TOTP 2FA code
+zp totp "GitHub" --copy
+
+# Zero-disk secret injection into child processes (restricted to #automation items)
+zp run --tag automation --map API_KEY="OpenAI API:password" -- ./deploy.sh
+API_KEY="zp://OpenAI API/password" zp run --tag automation -- python3 sync.py
+
+# Use a dedicated isolated automation vault
+zp --vault ~/automation.zpvault init --name "Automation Vault"
+
+# Run Watchtower security audit in JSON format
+zp audit --json
 ```
 
 ---

@@ -9,7 +9,7 @@ struct MainVaultView: View {
         ZStack(alignment: .bottom) {
             NavigationSplitView {
                 sidebarView
-                    .navigationSplitViewColumnWidth(min: 205, ideal: 225, max: 270)
+                    .navigationSplitViewColumnWidth(min: 210, ideal: 230, max: 275)
             } content: {
                 itemListView
                     .navigationSplitViewColumnWidth(min: 260, ideal: 300, max: 380)
@@ -19,7 +19,6 @@ struct MainVaultView: View {
             }
             .navigationSplitViewStyle(.balanced)
 
-            // Floating Secure Clipboard & Status Toast
             if let message = store.clipboard.activeMessage {
                 ClipboardToastView(
                     message: message,
@@ -63,16 +62,17 @@ struct MainVaultView: View {
             SettingsView(store: store)
         }
         .confirmationDialog(
-            "确定要永久清空废纸篓中的 \(store.trashedItems.count) 个项目吗？",
+            L("确定要永久清空废纸篓中的 \(store.trashedItems.count) 个项目吗？",
+              "Permanently empty \(store.trashedItems.count) item(s) from Trash?"),
             isPresented: $showEmptyTrashConfirm,
             titleVisibility: .visible
         ) {
-            Button("永久清空", role: .destructive) {
+            Button(L("永久清空", "Empty Trash"), role: .destructive) {
                 store.emptyTrash()
             }
-            Button("取消", role: .cancel) {}
+            Button(L("取消", "Cancel"), role: .cancel) {}
         } message: {
-            Text("此操作不可撤销，废纸篓中的所有条目将被彻底删除。")
+            Text(L("此操作不可撤销，废纸篓中的所有条目将被彻底删除。", "This action cannot be undone. All items in Trash will be permanently deleted."))
         }
     }
 
@@ -80,14 +80,13 @@ struct MainVaultView: View {
 
     private var sidebarView: some View {
         VStack(spacing: 0) {
-            // Vault Header
             HStack(spacing: 10) {
                 ZPasswordLogo(size: 30)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(store.vault.vaultName)
                         .font(.system(size: 13.5, weight: .bold))
                         .lineLimit(1)
-                    Text("已解锁 · \(store.activeItems.count) 条加密记录")
+                    Text(L("已解锁 · \(store.activeItems.count) 条加密记录", "Unlocked · \(store.activeItems.count) encrypted"))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -110,24 +109,24 @@ struct MainVaultView: View {
                     }
                 }
             )) {
-                Section("常用视图") {
-                    SidebarRow(title: "全部项目", systemImage: "square.grid.2x2.fill", color: Color.zpAccent, count: store.activeItems.count)
+                Section(L("常用视图", "Overview")) {
+                    SidebarRow(title: L("全部项目", "All Items"), systemImage: "square.grid.2x2.fill", color: Color.zpAccent, count: store.activeItems.count)
                         .tag(SidebarSelection.allItems)
 
-                    SidebarRow(title: "收藏夹", systemImage: "star.fill", color: .orange, count: store.activeItems.filter { $0.isFavorite }.count)
+                    SidebarRow(title: L("收藏夹", "Favorites"), systemImage: "star.fill", color: .orange, count: store.activeItems.filter { $0.isFavorite }.count)
                         .tag(SidebarSelection.favorites)
 
                     SidebarWatchtowerRow(score: store.auditReport.overallScore)
                         .tag(SidebarSelection.watchtower)
 
-                    SidebarRow(title: "强密码生成器", systemImage: "wand.and.stars", color: Color(hex: "#7C3AED"), count: nil)
+                    SidebarRow(title: L("强密码生成器", "Generator"), systemImage: "wand.and.stars", color: Color(hex: "#7C3AED"), count: nil)
                         .tag(SidebarSelection.generator)
                 }
 
-                Section("密码分类") {
+                Section(L("密码分类", "Categories")) {
                     ForEach(ItemCategory.allCases) { category in
                         SidebarRow(
-                            title: category.displayName,
+                            title: category.localizedName,
                             systemImage: category.sfSymbol,
                             color: Color(hex: category.defaultAccentHex),
                             count: store.count(for: category)
@@ -137,7 +136,7 @@ struct MainVaultView: View {
                 }
 
                 if !store.allTags.isEmpty {
-                    Section("标签") {
+                    Section(L("标签", "Tags")) {
                         ForEach(store.allTags, id: \.self) { tag in
                             SidebarRow(
                                 title: tag,
@@ -151,7 +150,7 @@ struct MainVaultView: View {
                 }
 
                 Section {
-                    SidebarRow(title: "废纸篓", systemImage: "trash", color: .red, count: store.trashedItems.count)
+                    SidebarRow(title: L("废纸篓", "Trash"), systemImage: "trash", color: .red, count: store.trashedItems.count)
                         .tag(SidebarSelection.trash)
                 }
             }
@@ -159,19 +158,20 @@ struct MainVaultView: View {
 
             Divider()
 
-            // Bottom Quick Actions Footer
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 Button {
                     store.lock()
                 } label: {
-                    Label("锁定", systemImage: "lock.fill")
+                    Label(L("锁定", "Lock"), systemImage: "lock.fill")
                         .font(.system(size: 12, weight: .medium))
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .help("立即锁定密码库并清空内存密钥 (⌘L)")
+                .help(L("立即锁定密码库并清空内存密钥 (⌘L)", "Lock vault and wipe keys from memory (⌘L)"))
 
                 Spacer()
+
+                LanguageSwitcherButton()
 
                 Button {
                     store.isPresentingSettings = true
@@ -181,9 +181,9 @@ struct MainVaultView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .help("安全设置与备份 (⌘,)")
+                .help(L("安全设置与备份 (⌘,)", "Settings & Backup (⌘,)"))
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 10)
             .padding(.vertical, 10)
         }
     }
@@ -192,14 +192,13 @@ struct MainVaultView: View {
 
     private var itemListView: some View {
         VStack(spacing: 0) {
-            // Search & Toolbar Header
             VStack(spacing: 8) {
                 HStack(spacing: 6) {
                     HStack(spacing: 6) {
                         Image(systemName: "magnifyingglass")
                             .foregroundStyle(.secondary)
                             .font(.system(size: 12))
-                        TextField("搜索名称、账号、网址、备注…", text: $store.searchQuery)
+                        TextField(L("搜索名称、账号、网址、备注…", "Search title, username, URL, notes…"), text: $store.searchQuery)
                             .textFieldStyle(.plain)
                             .font(.system(size: 13))
                         if !store.searchQuery.isEmpty {
@@ -229,7 +228,7 @@ struct MainVaultView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.regular)
-                    .help("新建密码条目 (⌘N)")
+                    .help(L("新建密码条目 (⌘N)", "New Vault Item (⌘N)"))
                 }
 
                 HStack {
@@ -240,7 +239,7 @@ struct MainVaultView: View {
                     Spacer()
 
                     if store.sidebarSelection == .trash && !store.trashedItems.isEmpty {
-                        Button("清空废纸篓") {
+                        Button(L("清空废纸篓", "Empty Trash")) {
                             showEmptyTrashConfirm = true
                         }
                         .buttonStyle(.link)
@@ -253,15 +252,15 @@ struct MainVaultView: View {
                                     store.sortOrder = order
                                 } label: {
                                     if store.sortOrder == order {
-                                        Label(order.displayName, systemImage: "checkmark")
+                                        Label(order.localizedName, systemImage: "checkmark")
                                     } else {
-                                        Text(order.displayName)
+                                        Text(order.localizedName)
                                     }
                                 }
                             }
                         } label: {
                             HStack(spacing: 3) {
-                                Text(store.sortOrder.displayName)
+                                Text(store.sortOrder.localizedName)
                                 Image(systemName: "chevron.down")
                                     .font(.system(size: 9))
                             }
@@ -278,7 +277,6 @@ struct MainVaultView: View {
 
             Divider()
 
-            // List Body
             if store.filteredItems.isEmpty {
                 VStack(spacing: 12) {
                     Spacer()
@@ -294,7 +292,7 @@ struct MainVaultView: View {
                             store.prefilledPasswordForNewItem = ""
                             store.isPresentingNewItemSheet = true
                         } label: {
-                            Label("新建密码条目", systemImage: "plus")
+                            Label(L("新建密码条目", "New Item"), systemImage: "plus")
                         }
                         .buttonStyle(.bordered)
                         .controlSize(.small)
@@ -318,23 +316,23 @@ struct MainVaultView: View {
                         .contextMenu {
                             if !item.password.isEmpty {
                                 Button {
-                                    store.copySecret(item.password, label: "密码", item: item)
+                                    store.copySecret(item.password, label: L("密码", "Password"), item: item)
                                 } label: {
-                                    Label("复制密码", systemImage: "key.fill")
+                                    Label(L("复制密码", "Copy Password"), systemImage: "key.fill")
                                 }
                             }
                             if !item.username.isEmpty {
                                 Button {
-                                    store.copyPlain(item.username, label: "用户名", item: item)
+                                    store.copyPlain(item.username, label: L("用户名", "Username"), item: item)
                                 } label: {
-                                    Label("复制用户名", systemImage: "person.fill")
+                                    Label(L("复制用户名", "Copy Username"), systemImage: "person.fill")
                                 }
                             }
                             if !item.totpSecret.isEmpty, let totp = TOTPGenerator.generate(input: item.totpSecret) {
                                 Button {
-                                    store.copySecret(totp.code, label: "两步验证码", item: item)
+                                    store.copySecret(totp.code, label: L("两步验证码", "2FA Code"), item: item)
                                 } label: {
-                                    Label("复制两步验证码", systemImage: "checkmark.shield")
+                                    Label(L("复制两步验证码", "Copy 2FA Code"), systemImage: "checkmark.shield")
                                 }
                             }
                             Divider()
@@ -342,34 +340,37 @@ struct MainVaultView: View {
                                 Button {
                                     store.restoreFromTrash(item)
                                 } label: {
-                                    Label("恢复项目", systemImage: "arrow.uturn.backward")
+                                    Label(L("恢复项目", "Restore Item"), systemImage: "arrow.uturn.backward")
                                 }
                                 Button(role: .destructive) {
                                     store.permanentlyDelete(item)
                                 } label: {
-                                    Label("永久删除", systemImage: "trash.slash")
+                                    Label(L("永久删除", "Delete Permanently"), systemImage: "trash.slash")
                                 }
                             } else {
                                 Button {
                                     store.editingItem = item
                                 } label: {
-                                    Label("编辑条目", systemImage: "pencil")
+                                    Label(L("编辑条目", "Edit Item"), systemImage: "pencil")
                                 }
                                 Button {
                                     store.toggleFavorite(item)
                                 } label: {
-                                    Label(item.isFavorite ? "取消收藏" : "加入收藏", systemImage: item.isFavorite ? "star.slash" : "star")
+                                    Label(
+                                        item.isFavorite ? L("取消收藏", "Remove Favorite") : L("加入收藏", "Add to Favorites"),
+                                        systemImage: item.isFavorite ? "star.slash" : "star"
+                                    )
                                 }
                                 Button {
                                     store.duplicateItem(item)
                                 } label: {
-                                    Label("创建副本", systemImage: "plus.square.on.square")
+                                    Label(L("创建副本", "Duplicate"), systemImage: "plus.square.on.square")
                                 }
                                 Divider()
                                 Button(role: .destructive) {
                                     store.moveToTrash(item)
                                 } label: {
-                                    Label("移至废纸篓", systemImage: "trash")
+                                    Label(L("移至废纸篓", "Move to Trash"), systemImage: "trash")
                                 }
                             }
                         }
@@ -400,24 +401,27 @@ struct MainVaultView: View {
     private var currentListHeaderTitle: String {
         let count = store.filteredItems.count
         switch store.sidebarSelection {
-        case .allItems: return "全部项目 (\(count))"
-        case .favorites: return "收藏夹 (\(count))"
-        case .watchtower: return "全部项目 (\(count))"
-        case .generator: return "全部项目 (\(count))"
-        case .category(let cat): return "\(cat.displayName) (\(count))"
-        case .tag(let tag): return "#\(tag) (\(count))"
-        case .trash: return "废纸篓 (\(count))"
+        case .allItems, .watchtower, .generator:
+            return L("全部项目 (\(count))", "All Items (\(count))")
+        case .favorites:
+            return L("收藏夹 (\(count))", "Favorites (\(count))")
+        case .category(let cat):
+            return "\(cat.localizedName) (\(count))"
+        case .tag(let tag):
+            return "#\(tag) (\(count))"
+        case .trash:
+            return L("废纸篓 (\(count))", "Trash (\(count))")
         }
     }
 
     private var emptyListText: String {
         if !store.searchQuery.isEmpty {
-            return "未找到与「\(store.searchQuery)」匹配的条目"
+            return L("未找到与「\(store.searchQuery)」匹配的条目", "No items matching \"\(store.searchQuery)\"")
         }
         if store.sidebarSelection == .trash {
-            return "废纸篓是空的"
+            return L("废纸篓是空的", "Trash is empty")
         }
-        return "当前分类下还没有条目\n点击右上角 + 添加你的第一条密码"
+        return L("当前分类下还没有条目\n点击右上角 + 添加你的第一条密码", "No items here yet.\nClick + above to add your first password.")
     }
 }
 
@@ -469,10 +473,10 @@ private struct SidebarWatchtowerRow: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(badgeColor)
                 .frame(width: 20)
-            Text("安全体检")
+            Text(L("安全体检", "Watchtower"))
                 .font(.system(size: 13))
             Spacer()
-            Text("\(score)分")
+            Text(L("\(score)分", "\(score)"))
                 .font(.system(size: 10.5, weight: .bold, design: .rounded))
                 .foregroundStyle(badgeColor)
                 .padding(.horizontal, 6)
@@ -508,12 +512,10 @@ private struct VaultItemListRow: View {
                     }
                 }
 
-                HStack(spacing: 6) {
-                    Text(item.subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
+                Text(item.localizedSubtitle)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
 
             Spacer(minLength: 4)
@@ -531,7 +533,7 @@ private struct VaultItemListRow: View {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.system(size: 10))
                         .foregroundStyle(Color.zpDanger)
-                        .help("检测到弱密码")
+                        .help(L("检测到弱密码", "Weak password detected"))
                 }
             }
         }
@@ -547,9 +549,9 @@ private struct EmptyDetailView: View {
     var body: some View {
         VStack(spacing: 16) {
             ZPasswordLogo(size: 64)
-            Text("选择左侧条目查看详情")
+            Text(L("选择左侧条目查看详情", "Select an item to view details"))
                 .font(.system(size: 18, weight: .semibold))
-            Text("或者立即生成高强度复杂密码并加密保存到本地密码库")
+            Text(L("或者立即生成高强度复杂密码并加密保存到本地密码库", "Or generate a strong password and encrypt it directly into your local vault"))
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
 
@@ -558,7 +560,7 @@ private struct EmptyDetailView: View {
                     store.prefilledPasswordForNewItem = ""
                     store.isPresentingNewItemSheet = true
                 } label: {
-                    Label("新建密码条目", systemImage: "plus.circle.fill")
+                    Label(L("新建密码条目", "New Item"), systemImage: "plus.circle.fill")
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
@@ -566,7 +568,7 @@ private struct EmptyDetailView: View {
                 Button {
                     store.sidebarSelection = .generator
                 } label: {
-                    Label("打开密码生成器", systemImage: "wand.and.stars")
+                    Label(L("打开密码生成器", "Open Generator"), systemImage: "wand.and.stars")
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.large)
@@ -596,11 +598,11 @@ private struct ClipboardToastView: View {
                 .font(.system(size: 13, weight: .medium))
 
             if isSecret && secondsRemaining > 0 {
-                Text("· \(secondsRemaining)s 后自动清空剪贴板")
+                Text(L("· \(secondsRemaining)s 后自动清空剪贴板", "· Clearing clipboard in \(secondsRemaining)s"))
                     .font(.system(size: 12, design: .monospaced))
                     .foregroundStyle(.secondary)
 
-                Button("立即清空") {
+                Button(L("立即清空", "Clear Now")) {
                     onClearNow()
                 }
                 .buttonStyle(.bordered)

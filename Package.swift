@@ -15,6 +15,10 @@ let package = Package(
         .executable(
             name: "z-password",
             targets: ["ZPasswordApp"]
+        ),
+        .executable(
+            name: "zp",
+            targets: ["ZPasswordCLI"]
         )
     ],
     targets: [
@@ -29,6 +33,14 @@ let package = Package(
             name: "ZPasswordApp",
             dependencies: ["ZPasswordCore"],
             path: "Sources/ZPasswordApp",
+            swiftSettings: [
+                .swiftLanguageMode(.v6)
+            ]
+        ),
+        .executableTarget(
+            name: "ZPasswordCLI",
+            dependencies: ["ZPasswordCore"],
+            path: "Sources/ZPasswordCLI",
             swiftSettings: [
                 .swiftLanguageMode(.v6)
             ]

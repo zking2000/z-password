@@ -20,7 +20,6 @@ struct WatchtowerView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                // Header + Score Hero Card
                 DetailCard {
                     HStack(spacing: 24) {
                         ZStack {
@@ -35,7 +34,7 @@ struct WatchtowerView: View {
                                 Text("\(report.overallScore)")
                                     .font(.system(size: 32, weight: .bold, design: .rounded))
                                     .foregroundStyle(scoreColor)
-                                Text(report.summaryLabel)
+                                Text(report.localizedSummaryLabel)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -43,17 +42,20 @@ struct WatchtowerView: View {
                         .frame(width: 112, height: 112)
 
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("密码安全体检 · Watchtower")
+                            Text(L("密码安全体检 · Watchtower", "Security Watchtower"))
                                 .font(.system(size: 22, weight: .bold))
-                            Text("实时扫描密码库中的弱密码、重复使用的密码、长期未更换密码以及未开启两步验证的重要登录项。")
-                                .font(.system(size: 13))
-                                .foregroundStyle(.secondary)
+                            Text(L(
+                                "实时扫描密码库中的弱密码、重复使用的密码、长期未更换密码以及未开启两步验证的重要登录项。",
+                                "Continuously audits your vault for weak, reused, or aged passwords and logins missing two-factor authentication."
+                            ))
+                            .font(.system(size: 13))
+                            .foregroundStyle(.secondary)
 
                             HStack(spacing: 12) {
-                                StatPill(title: "已检测密码", value: "\(report.totalAuditedPasswords)", color: Color.zpAccent)
-                                StatPill(title: "弱密码", value: "\(report.weakItems.count)", color: report.weakItems.isEmpty ? Color.zpSuccess : Color.zpDanger)
-                                StatPill(title: "重复使用", value: "\(report.reusedItemCount)", color: report.reusedItemCount == 0 ? Color.zpSuccess : Color.zpWarning)
-                                StatPill(title: "超期未换", value: "\(report.agedItems.count)", color: report.agedItems.isEmpty ? Color.zpSuccess : Color.orange)
+                                StatPill(title: L("已检测密码", "Audited"), value: "\(report.totalAuditedPasswords)", color: Color.zpAccent)
+                                StatPill(title: L("弱密码", "Weak"), value: "\(report.weakItems.count)", color: report.weakItems.isEmpty ? Color.zpSuccess : Color.zpDanger)
+                                StatPill(title: L("重复使用", "Reused"), value: "\(report.reusedItemCount)", color: report.reusedItemCount == 0 ? Color.zpSuccess : Color.zpWarning)
+                                StatPill(title: L("超期未换", "Aged"), value: "\(report.agedItems.count)", color: report.agedItems.isEmpty ? Color.zpSuccess : Color.orange)
                             }
                             .padding(.top, 4)
                         }
@@ -61,38 +63,36 @@ struct WatchtowerView: View {
                     }
                 }
 
-                // Weak Passwords Section
                 AuditIssueSection(
-                    title: "弱密码风险",
-                    subtitle: "熵值过低、长度不足或包含常见规律，容易被暴力破解",
+                    title: L("弱密码风险", "Weak Passwords"),
+                    subtitle: L("熵值过低、长度不足或包含常见规律，容易被暴力破解", "Low entropy, short length, or common patterns vulnerable to cracking"),
                     systemImage: "exclamationmark.octagon.fill",
                     accentColor: Color.zpDanger,
                     items: report.weakItems,
-                    emptyMessage: "太棒了！当前没有检测到弱密码。",
+                    emptyMessage: L("太棒了！当前没有检测到弱密码。", "Great job! No weak passwords detected."),
                     onSelect: jumpToItem
                 )
 
-                // Reused Passwords Section
-                DetailCard(title: "重复使用的密码", systemImage: "square.on.square.badge.person.crop") {
+                DetailCard(title: L("重复使用的密码", "Reused Passwords"), systemImage: "square.on.square.badge.person.crop") {
                     if report.reusedGroups.isEmpty {
-                        Label("所有账号均使用彼此独立的唯一密码，安全性极佳！", systemImage: "checkmark.seal.fill")
+                        Label(L("所有账号均使用彼此独立的唯一密码，安全性极佳！", "Every account uses a unique password!"), systemImage: "checkmark.seal.fill")
                             .font(.system(size: 13))
                             .foregroundStyle(Color.zpSuccess)
                     } else {
                         VStack(alignment: .leading, spacing: 14) {
-                            Text("在多个网站复用相同密码会导致“撞库”风险，建议为每个重要账号生成独立强密码。")
+                            Text(L("在多个网站复用相同密码会导致“撞库”风险，建议为每个重要账号生成独立强密码。", "Reusing passwords across services increases credential-stuffing risk. Generate a unique password for each account."))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
 
                             ForEach(Array(report.reusedGroups.enumerated()), id: \.offset) { idx, group in
                                 VStack(alignment: .leading, spacing: 8) {
-                                    Text("重复密码组 #\(idx + 1) · 共 \(group.count) 个条目共用同一密码")
+                                    Text(L("重复密码组 #\(idx + 1) · 共 \(group.count) 个条目共用同一密码", "Reused Group #\(idx + 1) · \(group.count) items share the same password"))
                                         .font(.caption)
                                         .fontWeight(.semibold)
                                         .foregroundStyle(Color.zpWarning)
 
                                     ForEach(group) { item in
-                                        AuditItemRow(item: item, badgeText: "重复密码", badgeColor: Color.zpWarning) {
+                                        AuditItemRow(item: item, badgeText: L("重复密码", "Reused"), badgeColor: Color.zpWarning) {
                                             jumpToItem(item)
                                         }
                                     }
@@ -107,25 +107,23 @@ struct WatchtowerView: View {
                     }
                 }
 
-                // Aged Passwords Section
                 AuditIssueSection(
-                    title: "长期未更换密码（超过 \(SecurityAuditor.agedThresholdDays) 天）",
-                    subtitle: "对于银行、邮箱及核心云服务账号，定期轮换密码可进一步降低泄露风险",
+                    title: L("长期未更换密码（超过 \(SecurityAuditor.agedThresholdDays) 天）", "Aged Passwords (> \(SecurityAuditor.agedThresholdDays) days)"),
+                    subtitle: L("对于银行、邮箱及核心云服务账号，定期轮换密码可进一步降低泄露风险", "Rotate critical banking, email, and cloud passwords periodically"),
                     systemImage: "clock.badge.exclamationmark",
                     accentColor: .orange,
                     items: report.agedItems,
-                    emptyMessage: "所有密码均为近期更新，无需轮换。",
+                    emptyMessage: L("所有密码均为近期更新，无需轮换。", "All passwords have been updated recently."),
                     onSelect: jumpToItem
                 )
 
-                // Logins Without 2FA
                 AuditIssueSection(
-                    title: "未配置两步验证 (TOTP) 的网站登录",
-                    subtitle: "为重要账号开启 TOTP 动态验证码，即使密码泄露也能守住第二道防线",
+                    title: L("未配置两步验证 (TOTP) 的网站登录", "Logins Missing Two-Factor Auth (2FA)"),
+                    subtitle: L("为重要账号开启 TOTP 动态验证码，即使密码泄露也能守住第二道防线", "Enable TOTP codes on important logins for an extra layer of protection"),
                     systemImage: "shield.slash",
                     accentColor: Color.zpAccent,
                     items: report.loginsWithout2FA,
-                    emptyMessage: "所有网站登录条目均已配置两步验证！",
+                    emptyMessage: L("所有网站登录条目均已配置两步验证！", "All login items have 2FA configured!"),
                     onSelect: jumpToItem
                 )
             }
@@ -185,7 +183,7 @@ private struct AuditIssueSection: View {
                         .foregroundStyle(.secondary)
 
                     ForEach(items) { item in
-                        AuditItemRow(item: item, badgeText: "查看并修复", badgeColor: accentColor) {
+                        AuditItemRow(item: item, badgeText: L("查看并修复", "Review & Fix"), badgeColor: accentColor) {
                             onSelect(item)
                         }
                     }
@@ -207,7 +205,7 @@ private struct AuditItemRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title)
                     .font(.system(size: 13.5, weight: .semibold))
-                Text(item.subtitle)
+                Text(item.localizedSubtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
