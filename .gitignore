@@ -1,0 +1,58 @@
+# ==========================================
+# Sensitive Vault, Export & Credential Data
+# ==========================================
+*.zpvault
+Backups/
+*.csv
+vault*.json
+*export*.json
+*backup*.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.cer
+*.mobileprovision
+.env
+.env.*
+
+# ==========================================
+# Build & Release Artifacts
+# ==========================================
+.build/
+build/
+dist/
+DerivedData/
+*.app/
+*.dmg
+*.pkg
+*.dSYM/
+*.dSYM
+*.icns
+*.iconset/
+
+# ==========================================
+# Swift Package Manager & Xcode / IDE
+# ==========================================
+.swiftpm/
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+.vscode/
+.idea/
+
+# ==========================================
+# macOS System & Temp Files
+# ==========================================
+.DS_Store
+._*
+.AppleDouble
+.LSOverride
+.Spotlight-V100
+.Trashes
+*.log
+*.tmp
+*.swp
+*~
